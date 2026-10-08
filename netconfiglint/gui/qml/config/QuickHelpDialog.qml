@@ -45,7 +45,10 @@ AppDialog {
                 SelectableText {
                     Layout.fillWidth: true
                     visible: tabs.currentIndex === 1
-                    text: Qt.platform.os === "osx" ? i18n.catalog["help.shortcut_list"].replace(/Ctrl/g, "⌘") : i18n.catalog["help.shortcut_list"]
+                    text: Qt.platform.os === "osx" ? i18n.catalog["help.shortcut_list"]
+                        .replace("Ctrl+Z / Ctrl+Y", "⌘+Z / ⌘+Shift+Z")
+                        .replace("Ctrl+Tab", "Control+Tab").replace(/Ctrl/g, "⌘")
+                        : i18n.catalog["help.shortcut_list"]
                     wrapMode: TextEdit.Wrap
                     font: Typography.body
                 }

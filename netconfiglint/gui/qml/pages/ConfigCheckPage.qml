@@ -50,22 +50,34 @@ Item {
             item.SplitView.preferredHeight = preferences.values.panelHeights[i]
         }
     }
+    function restoreFillPanel() {
+        // Qt can keep the fallback fill item after an orientation/order change.
+        // Re-register the intended fill item after that layout update completes.
+        configEditor.SplitView.fillWidth = false
+        configEditor.SplitView.fillWidth = true
+        analysisPanel.SplitView.fillHeight = false
+        analysisPanel.SplitView.fillHeight = root.narrow
+    }
     function syncOrder() {
         var order = preferences.values.panelOrder
         for (var i = 0; i < order.length; ++i) {
             for (var j = 0; j < workspaceSplit.count; ++j) {
-                if (workspaceSplit.itemAt(j).panelKey === order[i]) { workspaceSplit.moveItem(j, i); break }
+                if (workspaceSplit.itemAt(j).panelKey === order[i]) {
+                    if (j !== i) workspaceSplit.moveItem(j, i)
+                    break
+                }
             }
         }
     }
     function movePanel(key, target) {
         var from = -1
         for (var i = 0; i < workspaceSplit.count; ++i) if (workspaceSplit.itemAt(i).panelKey === key) from = i
-        if (from < 0 || target < 0 || target >= workspaceSplit.count) return
+        if (from < 0 || target < 0 || target >= workspaceSplit.count || from === target) return
         workspaceSplit.moveItem(from, target)
         var order = []
         for (var j = 0; j < workspaceSplit.count; ++j) order.push(workspaceSplit.itemAt(j).panelKey)
         preferences.setValue("panelOrder", order)
+        Qt.callLater(restoreFillPanel)
     }
     function startDrag(key, sceneX) {
         var item = panel(key)
@@ -228,6 +240,7 @@ Item {
                     onYChanged: root.revealFocusedEditor()
                     onHeightChanged: root.revealFocusedEditor()
                     orientation: root.narrow ? Qt.Vertical : Qt.Horizontal
+                    onOrientationChanged: Qt.callLater(root.restoreFillPanel)
                     onResizingChanged: { if (!resizing) Qt.callLater(root.savePanelSizes) }
                     handle: Item {
                         implicitWidth: 16
@@ -452,5 +465,8 @@ Item {
         target: preferences
         function onLayoutReset() { root.syncOrder(); root.restorePanelSizes() }
     }
-    Component.onCompleted: Qt.callLater(syncOrder)
+    Component.onCompleted: Qt.callLater(function() {
+        syncOrder()
+        restoreFillPanel()
+    })
 }

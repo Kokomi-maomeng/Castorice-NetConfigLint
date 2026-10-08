@@ -10,7 +10,7 @@ from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 
-from netconfiglint.gui.app.main import create_engine
+from netconfiglint.gui.app.main import create_engine, dispose_engine
 from netconfiglint.gui.controllers import AnalysisController
 
 
@@ -50,8 +50,7 @@ def gui(qapp: object) -> Iterator[tuple[QQuickWindow, AnalysisController, object
     window.setHeight(900)
     QTest.qWait(400)
     yield window, controller, engine
-    window.close()
-    controller.close()
+    dispose_engine(qapp, engine, controller)
 
 
 def test_empty_analyze_disabled_and_results_live_in_panel(gui: tuple) -> None:

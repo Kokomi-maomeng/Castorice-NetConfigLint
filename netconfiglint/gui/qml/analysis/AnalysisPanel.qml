@@ -67,7 +67,7 @@ AppCard {
             SelectableText {
                 objectName: "analysisStatus"
                 Layout.fillWidth: true
-                visible: root.statusKey.length > 0 && root.statusKey !== "analysis.completed"
+                visible: root.statusKey.length > 0
                 text: i18n.catalog[root.statusKey] || ""
                 color: root.statusKey === "analysis.failed" || root.statusKey === "analysis.unsupported" ? Colors.error : Colors.primary
                 font: Typography.caption

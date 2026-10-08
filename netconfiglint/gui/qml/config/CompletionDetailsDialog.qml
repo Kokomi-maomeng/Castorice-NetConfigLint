@@ -14,7 +14,15 @@ AppDialog {
     signal detailLoaded(var value)
     objectName: ownerName + "CompletionDetails"
     title: detail.text || detail.token || i18n.catalog["completion.details"]
-    height: Math.min(600, Overlay.overlay ? Overlay.overlay.height - 32 : 600)
+    height: Math.min(busy || detail.total > 6 ? 600 : 500, Overlay.overlay ? Overlay.overlay.height - 32 : 600)
+    readonly property string sharedViews: {
+        var rows = detail.rows || []
+        if (!rows.length) return ""
+        var first = (rows[0].views || []).slice().sort().join(" / ")
+        for (var row of rows)
+            if ((row.views || []).slice().sort().join(" / ") !== first) return ""
+        return first
+    }
 
     // Keep one entry per URL while preserving the syntax / manual associations.
     readonly property var referenceRows: {
@@ -125,8 +133,10 @@ AppDialog {
                 Layout.fillWidth: true
                 text: root.busy ? i18n.catalog["completion.loading"]
                     : i18n.catalog["completion.syntax_count"].replace("{count}", root.detail.total)
+                      + (root.sharedViews ? " · " + root.sharedViews : "")
                 color: Colors.textSecondary
                 font: Typography.caption
+                wrapMode: Text.Wrap
             }
             ToolButton { visible: root.detail.pages > 1; text: "‹"; enabled: !root.busy && root.detail.page > 0; onClicked: root.page(root.detail.page - 1) }
             Label { visible: root.detail.pages > 1; text: (root.detail.page + 1) + " / " + root.detail.pages; color: Colors.textSecondary; font: Typography.caption }
@@ -159,7 +169,7 @@ AppDialog {
                 SelectableText {
                     objectName: index === 0 ? root.ownerName + "CompletionViews" : ""
                     width: parent.width
-                    visible: text.length > 0
+                    visible: text.length > 0 && !root.sharedViews
                     text: (modelData.views || []).join(" / ")
                     color: Colors.textSecondary
                     font: Typography.caption

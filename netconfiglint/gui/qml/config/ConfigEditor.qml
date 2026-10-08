@@ -344,7 +344,7 @@ AppCard {
                 objectName: root.editorObjectName + "CommandQueryButton"
                 text: i18n.catalog["completion.query"]
                 onClicked: root.openCommandQuery()
-                AppToolTip { visible: parent.hovered; text: i18n.catalog["completion.query_shortcut"] }
+                AppToolTip { visible: parent.hovered; text: Qt.platform.os === "osx" ? i18n.catalog["completion.query_shortcut"].replace(/Ctrl/g, "⌘") : i18n.catalog["completion.query_shortcut"] }
             }
             Label {
                 objectName: root.editorObjectName + "DocumentSelection"
@@ -465,7 +465,7 @@ AppCard {
                             root.requestCompletionInternal(true); event.accepted = true; return
                         }
                         if ((event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
-                            && (event.modifiers & Qt.ControlModifier)) {
+                            && (event.modifiers & (Qt.platform.os === "osx" ? Qt.MetaModifier : Qt.ControlModifier))) {
                             completionPopup.close()
                             var previous = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier)
                             var target = editor.nextItemInFocusChain(!previous)

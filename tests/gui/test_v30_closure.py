@@ -62,6 +62,7 @@ def open_desktop(tmp_path: Path, width: int = 1600) -> list:
     window = engine.rootObjects()[0]
     assert isinstance(window, QQuickWindow)
     window.show()
+    window.raise_()
     window.requestActivate()
     assert QTest.qWaitForWindowExposed(window, 2000)
     assert QTest.qWaitForWindowActive(window, 2000)

@@ -151,7 +151,9 @@ def test_english_severity_filters_wrap_without_overlap(tmp_path: Path, qapp: obj
     engine.rootContext().contextProperty("i18n").language = "en"
     path = Path(__file__).parents[2] / "netconfiglint/gui/qml/analysis/AnalysisPanel.qml"
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(path)))
-    panel = component.createWithInitialProperties({"width": 240, "height": 560}, engine.rootContext())
+    panel = component.createWithInitialProperties(
+        {"width": 240, "height": 560, "resultCurrent": True}, engine.rootContext()
+    )
     assert isinstance(panel, QQuickItem), component.errors()
     panel.setParentItem(window.contentItem())
     QTest.qWait(100)

@@ -9,7 +9,7 @@ from PySide6.QtGui import QImageReader
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 
-from netconfiglint.gui.app.main import create_engine
+from netconfiglint.gui.app.main import create_engine, dispose_engine
 from netconfiglint.gui.controllers import AnalysisController
 
 
@@ -35,8 +35,7 @@ def gui(qapp: object) -> Iterator[tuple[QQuickWindow, AnalysisController, object
     window.setHeight(900)
     QTest.qWait(350)
     yield window, controller, engine
-    window.close()
-    controller.close()
+    dispose_engine(qapp, engine, controller)
 
 
 def test_integrated_title_bar_and_about_horizontal_scrollbar(gui: tuple) -> None:

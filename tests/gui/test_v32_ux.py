@@ -65,6 +65,11 @@ def desktop(qapp: Any, tmp_path: Path):
     window = engine.rootObjects()[0]
     window.setWidth(1440)
     window.setHeight(900)
+    window.show()
+    window.raise_()
+    window.requestActivate()
+    assert QTest.qWaitForWindowExposed(window, 2000)
+    assert QTest.qWaitForWindowActive(window, 2000)
     engine.rootContext().contextProperty("i18n").language = "zh_CN"
     QTest.qWait(300)
     yield window, engine, controller
@@ -175,6 +180,7 @@ def test_aaa_has_unique_syntax_and_one_optional_sources_entry(desktop: tuple, na
     rows = value(detail, "detail")["rows"]
     assert len(rows) == len({row["syntax"] for row in rows}) == 5
     assert rows[0]["views"] == ["System view"]
+    assert detail.property("sharedViews") == "System view"
     sources = value(detail, "referenceRows")
     assert len(sources) == len({row["url"] for row in sources})
     assert any(row["scopes"] and len(row["syntaxes"]) >= 2 for row in sources)
