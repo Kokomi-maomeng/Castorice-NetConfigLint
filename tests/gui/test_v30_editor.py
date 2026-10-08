@@ -397,7 +397,7 @@ def test_small_english_blank_window_keeps_scrollable_workspace_and_real_editor_i
         point = more.mapToScene(QPointF(more.width() / 2, more.height() / 2)).toPoint()
         QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=point)
         QTest.qWait(20)
-        assert _find(window, "supportScopeButton").property("visible")
+        assert _find(window, "initialViewField").property("visible")
     finally:
         if engine is not None:
             dispose_engine(qapp, engine, controller)

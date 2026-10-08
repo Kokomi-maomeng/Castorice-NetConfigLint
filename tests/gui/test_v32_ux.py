@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPoint, Qt
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPoint, Qt, QUrl
 from PySide6.QtTest import QTest
 
 from netconfiglint.gui.app.main import create_engine, dispose_engine
@@ -200,7 +200,10 @@ def test_aaa_has_unique_syntax_and_one_optional_sources_entry(desktop: tuple, na
     assert query.property("visible") and editor.property("text") == "SYNTHETIC_ORIGINAL"
 
 
-def test_save_and_save_as_are_adjacent_and_preserve_cancelled_content(desktop: tuple, tmp_path: Path) -> None:
+@pytest.mark.parametrize("accept", [False, True], ids=["cancel", "save-copy"])
+def test_save_and_save_as_are_adjacent_and_preserve_content(
+    desktop: tuple, tmp_path: Path, accept: bool
+) -> None:
     window, _engine, controller = desktop
     source = tmp_path / "current.cfg"
     source.write_text("sysname ORIGINAL\n", "utf-8")
@@ -217,9 +220,18 @@ def test_save_and_save_as_are_adjacent_and_preserve_cancelled_content(desktop: t
     click(window, save_as)
     picker = find(window, "sourceSaveDialog")
     assert picker.property("visible")
-    QMetaObject.invokeMethod(picker, "reject")
+    destination = tmp_path / "saved-copy.cfg"
+    if accept:
+        picker.setProperty("selectedFile", QUrl.fromLocalFile(str(destination)))
+        QMetaObject.invokeMethod(picker, "accepted")
+        QMetaObject.invokeMethod(picker, "close")
+        assert destination.read_text("utf-8") == "sysname UNSAVED\n"
+        assert controller.filePath == str(destination) and not controller.sourceDirty
+    else:
+        QMetaObject.invokeMethod(picker, "reject")
+        assert controller.sourceDirty and not destination.exists()
     QTest.qWait(100)
-    assert controller.sourceText == "sysname UNSAVED\n" and controller.sourceDirty
+    assert controller.sourceText == "sysname UNSAVED\n"
     assert source.read_text("utf-8") == "sysname EDITED\n"
 
 
@@ -237,6 +249,42 @@ def test_new_configuration_has_explicit_name_and_unsaved_protection(desktop: tup
     click(window, find(window, "unsavedDiscard"))
     assert controller.sourceText == "" and not controller.sourceDirty
     assert find(window, "sourceIdentityLabel").property("text") == "未命名配置"
+
+
+def test_compact_toolbar_keeps_file_actions_and_analysis_settings_reachable(desktop: tuple) -> None:
+    window, engine, controller = desktop
+    window.setWidth(640)
+    window.setHeight(400)
+    engine.rootContext().contextProperty("i18n").language = "en"
+    QTest.qWait(200)
+    for name in (
+        "openButton",
+        "newSourceButton",
+        "saveConfigButton",
+        "saveAsConfigButton",
+        "commandQueryButton",
+    ):
+        control = find(window, name)
+        point = control.mapToScene(control.boundingRect().center())
+        assert control.property("visible") and 0 <= point.x() < window.width()
+        assert 0 <= point.y() < window.height()
+    for name, dialog, option in (
+        ("compactModeButton", "modeSelectionDialog", "modeOption-full"),
+        ("compactVendorButton", "vendorSelectionDialog", "vendorOption-h3c"),
+        ("compactCompletionButton", "completionDialog", "completionOption-huawei"),
+    ):
+        click(window, find(window, "toolbarMoreButton"))
+        click(window, find(window, name))
+        popup = find(window, dialog)
+        assert popup.property("visible")
+        click(window, find(window, option))
+        if popup.property("visible"):
+            QTest.keyClick(window, Qt.Key.Key_Escape)
+            wait_for(lambda popup=popup: not popup.property("visible"))
+    assert controller.mode == "full" and controller.vendor == "h3c"
+    completion = engine.rootContext().contextProperty("commandCompletion")
+    assert not completion.automatic and completion.selectedVendors == ["huawei"]
+    capture(window, "compact-toolbar-640-en")
 
 
 def test_storage_locations_are_in_help_and_return_to_help(desktop: tuple) -> None:

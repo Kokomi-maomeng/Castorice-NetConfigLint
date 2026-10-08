@@ -7,6 +7,7 @@ import "../components"
 AppCard {
     id: root
     property var controller
+    readonly property bool compact: root.Window.width < 1000
     signal openRequested()
     signal exportRequested()
     signal temporaryExportRequested()
@@ -65,6 +66,7 @@ AppCard {
         }
         SelectionField {
             objectName: "modeSelectionField"
+            visible: !root.compact
             implicitHeight: 40
             font: Typography.body
             label: i18n.catalog["toolbar.mode"]
@@ -73,6 +75,7 @@ AppCard {
         }
         SelectionField {
             objectName: "vendorSelectionField"
+            visible: !root.compact
             implicitHeight: 40
             font: Typography.body
             label: i18n.catalog["toolbar.vendor"]
@@ -81,6 +84,7 @@ AppCard {
         }
         AppButton {
             objectName: "completionButton"
+            visible: !root.compact
             implicitHeight: 40
             font: Typography.body
             text: i18n.catalog["completion.title"] + ": " + (commandCompletion.automatic
@@ -103,8 +107,11 @@ AppCard {
                 id: moreMenu
                 y: moreButton.height + 6
                 width: Math.min(360, root.Window.width - 40)
+                MenuItem { objectName: "compactModeButton"; visible: root.compact; text: i18n.catalog["toolbar.mode"] + ": " + i18n.catalog["mode." + root.controller.mode]; onTriggered: modeDialog.open() }
+                MenuItem { objectName: "compactVendorButton"; visible: root.compact; text: i18n.catalog["toolbar.vendor"] + ": " + root.vendorLabel(); onTriggered: vendorDialog.open() }
+                MenuItem { objectName: "compactCompletionButton"; visible: root.compact; text: i18n.catalog["completion.title"] + ": " + (commandCompletion.automatic ? i18n.catalog["vendor.auto"] : commandCompletion.selectedVendors.join(" + ")); onTriggered: completionDialog.open() }
                 MenuItem { objectName: "initialViewField"; visible: root.controller.mode === "snippet"; text: i18n.catalog["view.context"] + ": " + (root.controller.initialView || i18n.catalog["view.system"]); onTriggered: contextDialog.open() }
-                MenuSeparator {}
+                MenuSeparator { visible: root.compact || root.controller.mode === "snippet" }
                 MenuItem { objectName: "temporaryExportButton"; text: i18n.catalog["temporary.export"]; onTriggered: root.temporaryExportRequested() }
                 MenuItem { objectName: "temporaryCopyButton"; text: i18n.catalog["temporary.to_configuration"]; onTriggered: root.controller.requestAction("scratch", "") }
             }

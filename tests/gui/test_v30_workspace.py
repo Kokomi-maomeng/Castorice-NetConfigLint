@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QObject, qInstallMessageHandler
+from PySide6.QtCore import QMetaObject, QObject, qInstallMessageHandler
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QTest
 
@@ -285,9 +285,6 @@ def test_toolbar_and_pending_warning_are_accessible(tmp_path: Path, qapp: object
             "newSourceButton",
             "sourceSaveActions",
             "commandQueryButton",
-            "modeSelectionField",
-            "vendorSelectionField",
-            "completionButton",
             "panelsButton",
         ):
             control = window.findChild(QObject, name)
@@ -297,6 +294,15 @@ def test_toolbar_and_pending_warning_are_accessible(tmp_path: Path, qapp: object
                 float(control.property("x")) + float(control.property("width"))
                 <= float(control.parent().property("width")) + 1
             )
+        QMetaObject.invokeMethod(window.findChild(QObject, "toolbarMoreButton"), "clicked")
+        QTest.qWait(200)
+        for full, compact in (
+            ("modeSelectionField", "compactModeButton"),
+            ("vendorSelectionField", "compactVendorButton"),
+            ("completionButton", "compactCompletionButton"),
+        ):
+            assert window.findChild(QObject, full).property("visible") == (width >= 1000)
+            assert window.findChild(QObject, compact).property("visible") == (width < 1000)
         assert window.findChild(QObject, "pendingLinesButton") is not None
         assert not any("ReferenceError" in message or "TypeError" in message for message in messages), (
             messages
