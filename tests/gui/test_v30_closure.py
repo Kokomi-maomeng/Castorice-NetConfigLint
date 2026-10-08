@@ -121,7 +121,12 @@ def test_real_splitter_drag_is_saved_and_reset_menu_restores_layout(
         QTest.qWait(50)
     handle = configuration.mapToScene(point).toPoint()
     assert 0 <= handle.x() < window.width() and 0 <= handle.y() < window.height(), handle
-    offset = QPointF(0, -45).toPoint() if narrow else QPointF(-45, 0).toPoint()
+    # A native window manager can cap 1600 px to the actual screen width.
+    # If the editor is already at its minimum, drag toward the remaining room.
+    horizontal_delta = (
+        -45 if configuration.width() > configuration.property("headerMinimumWidth") + 50 else 45
+    )
+    offset = QPointF(0, -45).toPoint() if narrow else QPointF(horizontal_delta, 0).toPoint()
     QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=handle)
     assert find(window, "workspaceSplitView").property("resizing"), (
         handle,
