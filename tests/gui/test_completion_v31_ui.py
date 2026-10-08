@@ -262,14 +262,18 @@ def test_worst_detail_group_is_paged_searchable_and_close_is_app_translated(desk
     detail = find(window, name + "CompletionDetails")
     wait_for(lambda: detail.property("visible") and not detail.property("busy"))
     page = value(detail, "detail")
-    assert page["total"] > 20_000 and len(page["rows"]) == 40 and page["pages"] > 500
+    # Repeated manual origins are merged in v3.2; the unique syntax group is
+    # still large enough to exercise bounded pages and full-group filtering.
+    assert page["total"] > 10_000 and len(page["rows"]) == 40 and page["pages"] > 250
     assert find(window, name + "CompletionDetailList").property("count") == 40
     assert len(descendants(window.contentItem())) < 2500
     QMetaObject.invokeMethod(detail, "page", Q_ARG("QVariant", page["pages"] - 1))
     assert value(detail, "detail")["page"] == page["pages"] - 1
     row = value(detail, "detail")["rows"][-1]
     find(window, name + "CompletionDetailFilter").setProperty("text", row["syntax"])
-    wait_for(lambda: value(detail, "detail")["page"] == 0 and value(detail, "detail")["total"] < 20_000)
+    wait_for(
+        lambda: value(detail, "detail")["page"] == 0 and value(detail, "detail")["total"] < page["total"]
+    )
     assert any(item["syntax"] == row["syntax"] for item in value(detail, "detail")["rows"])
     i18n = engine.rootContext().contextProperty("i18n")
     for language, label in (("en", "Close"), ("zh_CN", "关闭")):

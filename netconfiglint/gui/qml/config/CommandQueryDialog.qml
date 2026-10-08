@@ -84,19 +84,13 @@ AppDialog {
             }
             Keys.onDownPressed: { queryList.forceActiveFocus(); if (queryList.count) queryList.currentIndex = 0 }
         }
-        Label {
-            Layout.fillWidth: true
-            text: i18n.catalog["completion.query_scope_note"]
-            color: Colors.textSecondary
-            font: Typography.caption
-            wrapMode: Text.Wrap
-        }
         RowLayout {
             Layout.fillWidth: true
             BusyIndicator { running: root.busy; visible: running; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
             Label {
                 Layout.fillWidth: true
-                text: (root.busy ? "…" : root.rows.length) + " · " + i18n.catalog["completion.query_narrow_hint"]
+                text: root.busy ? i18n.catalog["completion.loading"]
+                    : i18n.catalog["completion.result_count"].replace("{count}", root.rows.length)
                 color: Colors.textSecondary
                 font: Typography.caption
                 wrapMode: Text.Wrap
@@ -136,7 +130,7 @@ AppDialog {
                     Label {
                         width: parent.width
                         text: modelData.token ? (i18n.catalog["completion.parameter_description." + modelData.status] || modelData.description || "")
-                            : (modelData.vendors || []).join(" / ") + " · " + modelData.syntax
+                            : (modelData.vendors || []).join(" / ")
                         textFormat: Text.PlainText
                         font: Typography.caption
                         color: Colors.textSecondary

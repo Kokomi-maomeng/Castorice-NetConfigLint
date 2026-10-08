@@ -67,7 +67,7 @@ AppCard {
             SelectableText {
                 objectName: "analysisStatus"
                 Layout.fillWidth: true
-                visible: root.statusKey.length > 0
+                visible: root.statusKey.length > 0 && root.statusKey !== "analysis.completed"
                 text: i18n.catalog[root.statusKey] || ""
                 color: root.statusKey === "analysis.failed" || root.statusKey === "analysis.unsupported" ? Colors.error : Colors.primary
                 font: Typography.caption
@@ -85,20 +85,19 @@ AppCard {
                 wrapMode: Text.Wrap
                 font: Typography.caption
                 color: root.pendingCount() ? Colors.warning : Colors.primary
-                text: i18n.catalog["analysis.semantic_checked"] + ": " + (root.coverage.recognized || 0)
-                      + " · " + i18n.catalog["analysis.catalogued"] + ": " + (root.coverage.catalogued || 0)
-                      + " · " + i18n.catalog["analysis.pending"] + ": " + root.pendingCount()
+                text: i18n.catalog["analysis.compact_coverage"].replace("{checked}", root.coverage.recognized || 0)
+                      .replace("{pending}", root.pendingCount())
             }
-            AppButton {
+            ToolButton {
                 objectName: "coverageToggle"
-                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignLeft
                 visible: root.resultCurrent
                 text: i18n.catalog["analysis.coverage"] + (root.coverageExpanded ? " ▴" : " ▾")
                 onClicked: root.coverageExpanded = !root.coverageExpanded
             }
-            AppButton {
+            ToolButton {
                 objectName: "pendingLinesButton"
-                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignLeft
                 visible: root.resultCurrent && root.pendingCount() > 0
                 text: i18n.catalog["analysis.pending_list"] + " (" + root.pendingCount() + ")"
                 onClicked: pendingDialog.open()
@@ -131,13 +130,14 @@ AppCard {
             SelectableText {
                 objectName: "analysisTimestamp"
                 Layout.fillWidth: true
-                visible: root.resultCurrent && root.resultTimestamp.length > 0
+                visible: root.resultCurrent && root.coverageExpanded && root.resultTimestamp.length > 0
                 text: root.resultTimestamp
                 color: Colors.textSecondary
                 font: Typography.caption
             }
             Flow {
                 objectName: "severityFilters"
+                visible: root.resultCurrent
                 Layout.fillWidth: true
                 Layout.preferredHeight: implicitHeight
                 spacing: 4

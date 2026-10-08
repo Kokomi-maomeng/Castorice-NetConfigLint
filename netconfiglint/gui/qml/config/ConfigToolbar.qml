@@ -58,6 +58,12 @@ AppCard {
             onClicked: completionDialog.open()
         }
         AppButton {
+            objectName: "quickHelpButton"
+            implicitHeight: 40
+            text: i18n.catalog["help.title"]
+            onClicked: quickHelp.open()
+        }
+        AppButton {
             id: moreButton
             objectName: "toolbarMoreButton"
             implicitHeight: 40
@@ -112,6 +118,7 @@ AppCard {
             }
         }
     }
+    QuickHelpDialog { id: quickHelp; controller: root.controller }
     AppDialog {
         id: storageDialog
         title: i18n.catalog["storage.locations"]

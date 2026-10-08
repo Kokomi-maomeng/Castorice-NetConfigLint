@@ -1,4 +1,4 @@
-# NetConfigLint v3.1
+# NetConfigLint v3.2
 
 Project versions, local release files, rollback records, and the consolidated task entry are mapped in [PROJECT_INDEX.md](PROJECT_INDEX.md).
 
@@ -13,6 +13,14 @@ vendor-supported validation and lab testing.
 
 See the [v2.4 command and language scope](docs/v2.4-command-catalog-and-i18n.md), [v2.3 GUI acceptance notes](docs/v2.3-gui-acceptance.md), [v2.2 GUI acceptance notes](docs/v2.2-gui-acceptance.md), [v2.1 change scope](docs/v2.1-change-scope.md), [H3C coverage contract](docs/h3c-command-support.md),
 and [v2.0 acceptance report](docs/v2.0-acceptance.md) for earlier release evidence.
+
+## Desktop v3.2 (local test candidate)
+
+The workspace keeps editing and analysis in view. Help collects the getting-started
+steps, shortcuts and scope notes. Command details show unique syntaxes and views;
+manual references are available through one optional Sources entry. Empty file
+identities no longer create blank hover overlays. See the [v3.2 interface record](docs/v3.2-interface.md).
+This candidate is for local user testing; it has not been published to GitHub.
 
 ## Desktop v3.1
 

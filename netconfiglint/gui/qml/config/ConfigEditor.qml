@@ -11,6 +11,7 @@ AppCard {
     property string editorObjectName: "configEditorTextArea"
     property string title: i18n.catalog["editor.configuration"]
     property string titleObjectName: ""
+    property string emptyHint: ""
     property bool showAnalyze: false
     property bool showSave: false
     property bool analysisBusy: false
@@ -343,12 +344,13 @@ AppCard {
                 objectName: root.editorObjectName + "CommandQueryButton"
                 text: i18n.catalog["completion.query"]
                 onClicked: root.openCommandQuery()
+                AppToolTip { visible: parent.hovered; text: i18n.catalog["completion.query_shortcut"] }
             }
             Label {
                 objectName: root.editorObjectName + "DocumentSelection"
                 Layout.fillWidth: true
                 text: editor.fullDocumentSelected ? i18n.catalog["editor.document_selected"]
-                    : editor.pagedPreview ? i18n.catalog["editor.preview_hint"] : i18n.catalog["completion.query_shortcut"]
+                    : editor.pagedPreview ? i18n.catalog["editor.paged"] : ""
                 color: editor.fullDocumentSelected ? Colors.primary : Colors.textSecondary
                 font: Typography.caption
                 wrapMode: Text.Wrap
@@ -407,6 +409,18 @@ AppCard {
                     property int previewTotalLines: 1
                     readOnly: root.readOnly
                     onPreviewStartLineChanged: root.refreshDiagnosticMarkers()
+                    Text {
+                        objectName: root.editorObjectName + "EmptyHint"
+                        x: editor.leftPadding
+                        y: editor.topPadding
+                        width: Math.max(0, editor.width - editor.leftPadding - editor.rightPadding)
+                        visible: editor.length === 0 && !editor.pagedPreview
+                        text: root.emptyHint
+                        textFormat: Text.PlainText
+                        color: Colors.textSecondary
+                        font: editor.font
+                        wrapMode: Text.Wrap
+                    }
             WheelHandler {
                 target: null
                 acceptedModifiers: Qt.ControlModifier
@@ -642,7 +656,7 @@ AppCard {
                 Layout.fillWidth: true
                 font: Typography.caption
                 color: Colors.textSecondary
-                text: (root.completionResult.vendors || []).join(" / ") + " · " + i18n.catalog["completion.keys"]
+                text: i18n.catalog["completion.keys_compact"]
                 wrapMode: Text.Wrap
             }
             RowLayout {
@@ -650,13 +664,13 @@ AppCard {
                 Layout.fillWidth: true
                 AppButton {
                     objectName: root.editorObjectName + "CompletionDetailsButton"
-                    text: i18n.catalog["completion.details"] + " · F1"
+                    text: i18n.catalog["issue.details"] + " · F1"
                     enabled: completionList.currentIndex >= 0
                     onClicked: root.showCompletionDetail()
                 }
                 AppButton {
                     objectName: root.editorObjectName + "AllArgumentsButton"
-                    text: i18n.catalog["completion.all_arguments"] + " (" + (root.completionResult.arguments || []).length + ") · F2"
+                    text: i18n.catalog["completion.parameters"] + " · F2"
                     visible: root.argumentRows().length > 0
                     onClicked: argumentDialog.open()
                 }
@@ -750,7 +764,6 @@ AppCard {
                     elide: Text.ElideRight
                 }
             }
-            Label { Layout.fillWidth: true; text: i18n.catalog["completion.argument_source_note"]; wrapMode: Text.Wrap; font: Typography.caption; color: Colors.textSecondary }
             ListView {
                 id: argumentList
                 objectName: root.editorObjectName + "ArgumentList"

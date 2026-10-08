@@ -53,6 +53,31 @@ class _CompletionState:
         self.pool.shutdown(wait=False, cancel_futures=True)
 
 
+def compact_references(detail: dict[str, Any]) -> dict[str, Any]:
+    """Show each syntax once, retaining its exact source associations off the main view."""
+    fields = ("sources", "views", "scopes", "annotations")
+    grouped: dict[str, dict[str, Any]] = {}
+    seen: dict[str, dict[str, set[str]]] = {}
+    origins_seen: dict[str, set[tuple[tuple[str, ...], ...]]] = {}
+    for row in detail.get("syntaxDetails", []):
+        syntax = row["syntax"]
+        target = grouped.setdefault(syntax, {"syntax": syntax, **{f: [] for f in fields}, "references": []})
+        field_seen = seen.setdefault(syntax, {f: set() for f in fields})
+        origin = {f: list(dict.fromkeys(row.get(f, []))) for f in fields}
+        # Preserve original view strings in provenance; normalize visible labels.
+        for field in fields:
+            for raw in origin[field]:
+                value = raw.strip().rstrip(",\uff0c;\uff1b").strip() if field == "views" else raw
+                if value and value not in field_seen[field]:
+                    field_seen[field].add(value)
+                    target[field].append(value)
+        signature = tuple(tuple(origin[f]) for f in fields)
+        if signature not in origins_seen.setdefault(syntax, set()):
+            origins_seen[syntax].add(signature)
+            target["references"].append(origin)
+    return {**detail, "syntaxDetails": list(grouped.values())} if grouped else detail
+
+
 def _run_completion(task: _CompletionTask, state: _CompletionState) -> None:
     """Run without any Qt wrappers, including signal objects, on this thread."""
     try:
@@ -74,6 +99,7 @@ def _run_completion(task: _CompletionTask, state: _CompletionState) -> None:
                     ),
                     {},
                 )
+                result = compact_references(result)
         except CompletionCancelled:
             return
         except Exception:

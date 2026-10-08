@@ -181,10 +181,13 @@ Item {
             font: Typography.caption
             color: Colors.textSecondary
             text: (root.controller.fileName || i18n.catalog["file.new"]) + (root.controller.sourceDirty ? " * " + i18n.catalog["file.modified"] : "")
-                  + " · " + (i18n.catalog["file.identity." + root.controller.sourceIdentity] || "")
+                  + (root.controller.filePath ? " · " + (i18n.catalog["file.identity." + root.controller.sourceIdentity] || "") : "")
             HoverHandler { id: identityHover }
-            ToolTip.visible: identityHover.hovered
-            ToolTip.text: root.controller.filePath
+            AppToolTip {
+                objectName: "sourceIdentityToolTip"
+                visible: identityHover.hovered && text.length > 0
+                text: root.controller.filePath
+            }
         }
         ScrollView {
             id: workspaceScroll
@@ -216,35 +219,10 @@ Item {
                       + (analysisPanel.visible ? Math.max(400, preferences.values.panelHeights[1]) : 0)
                       + (temporaryEditor.visible ? Math.max(400, preferences.values.panelHeights[2]) : 0)
                       + 16 * (panelCount - 1) : 280
-                height: Math.max(workspaceScroll.availableHeight, workspacePreamble.height + 12 + panelsHeight)
-                Column {
-                    id: workspacePreamble
-                    objectName: "workspacePreamble"
-                    width: parent.width
-                    spacing: 12
-                    onHeightChanged: root.revealFocusedEditor()
-                    Label {
-                        objectName: "historyPrivacyNotice"
-                        width: parent.width
-                        text: i18n.catalog[root.controller.historyEnabled ? "history.notice." + root.controller.historyRetention : "history.disabled"]
-                        wrapMode: Text.Wrap
-                        font: Typography.caption
-                        color: Colors.textSecondary
-                    }
-                    Label {
-                        objectName: "firstUseHelp"
-                        width: parent.width
-                        visible: root.controller.sourceText.length === 0
-                        text: i18n.catalog["editor.get_started"]
-                        wrapMode: Text.Wrap
-                        font: Typography.body
-                        color: Colors.textSecondary
-                    }
-                }
+                height: Math.max(workspaceScroll.availableHeight, panelsHeight)
                 SplitView {
                     id: workspaceSplit
                     objectName: "workspaceSplitView"
-                    y: workspacePreamble.height + 12
                     width: parent.width
                     height: parent.height - y
                     onYChanged: root.revealFocusedEditor()
@@ -272,6 +250,7 @@ Item {
                         SplitView.fillWidth: true
                         diagnosticMarkers: root.controller.diagnosticMarkers
                         showAnalyze: true
+                        emptyHint: i18n.catalog["editor.empty_hint"]
                         analysisBusy: root.controller.busy
                         onAnalyzeRequested: root.controller.analyzeConfig()
                         onTextEdited: value => { if (!readOnly && root.controller.sourceText !== value) root.controller.sourceText = value }
@@ -320,6 +299,7 @@ Item {
                         title: i18n.catalog["temporary.local_draft"] + (root.controller.temporaryDirty ? " *" : "")
                         text: syntaxHighlighter.prepareText(temporaryEditor.editor ? temporaryEditor.editor.textDocument : null, root.controller.temporaryText, temporaryEditor.editor)
                         showSave: true
+                        emptyHint: i18n.catalog["temporary.empty_hint"]
                         onSaveRequested: value => root.controller.saveTemporaryText(value)
                         onTextEdited: value => root.controller.updateTemporaryText(value)
                         onSearchOpenRequested: searchCard.openFor(temporaryEditor)

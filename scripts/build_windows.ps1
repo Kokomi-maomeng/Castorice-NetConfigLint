@@ -49,7 +49,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $ico)) {
 $env:PATH = $scripts + [IO.Path]::PathSeparator + $env:PATH
 $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
-$ignored = 'licenses,experiments,.venv,.mypy_cache,.pytest_cache,.ruff_cache,build,dist,deployment,tests,docs,examples,scripts'
+$ignored = 'archive,release,licenses,experiments,.venv,.mypy_cache,.pytest_cache,.ruff_cache,build,dist,deployment,tests,docs,examples,scripts'
 $arguments = @('-c', 'pysidedeploy.spec', '--force', "--extra-ignore-dirs=$ignored")
 if ($DryRun) { $arguments += '--dry-run' }
 $specPath = Join-Path $projectRoot 'pysidedeploy.spec'
