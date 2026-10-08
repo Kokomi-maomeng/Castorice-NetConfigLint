@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import theme 1.0
 import "../components"
 AppCard {
@@ -11,6 +10,7 @@ AppCard {
     signal openRequested()
     signal exportRequested()
     signal temporaryExportRequested()
+    signal commandQueryRequested()
     implicitWidth: 0
     implicitHeight: Math.max(40, toolbarFlow.implicitHeight)
     padding: 0
@@ -31,8 +31,38 @@ AppCard {
         width: root.width
         spacing: 8
         AppButton { objectName: "openButton"; implicitHeight: 40; font: Typography.body; text: i18n.catalog["toolbar.open"]; onClicked: root.openRequested() }
-        AppButton { objectName: "saveConfigButton"; implicitHeight: 40; text: i18n.catalog["file.save"]; onClicked: root.controller.saveConfiguration() }
+        AppButton { objectName: "newSourceButton"; implicitHeight: 40; text: i18n.catalog["file.new_action"]; onClicked: root.controller.requestAction("clear", "") }
+        Rectangle {
+            objectName: "sourceSaveActions"
+            width: saveActions.implicitWidth
+            height: 40
+            radius: 20
+            color: Colors.surfaceContainer
+            Row {
+                id: saveActions
+                AppButton {
+                    objectName: "saveConfigButton"
+                    implicitHeight: 40
+                    text: i18n.catalog["file.save"]
+                    onClicked: root.controller.saveConfiguration()
+                }
+                Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Colors.outline }
+                AppButton {
+                    objectName: "saveAsConfigButton"
+                    implicitHeight: 40
+                    text: i18n.catalog["file.save_as_short"]
+                    onClicked: root.controller.saveAsRequested("configuration")
+                }
+            }
+        }
         AppButton { objectName: "exportButton"; implicitHeight: 40; font: Typography.body; text: i18n.catalog["toolbar.export"]; enabled: root.controller.sourceText.trim().length > 0; onClicked: root.exportRequested() }
+        AppButton {
+            objectName: "commandQueryButton"
+            implicitHeight: 40
+            text: i18n.catalog["completion.query"]
+            onClicked: root.commandQueryRequested()
+            AppToolTip { visible: parent.hovered; text: Qt.platform.os === "osx" ? i18n.catalog["completion.query_shortcut"].replace(/Ctrl/g, "⌘") : i18n.catalog["completion.query_shortcut"] }
+        }
         SelectionField {
             objectName: "modeSelectionField"
             implicitHeight: 40
@@ -73,16 +103,10 @@ AppCard {
                 id: moreMenu
                 y: moreButton.height + 6
                 width: Math.min(360, root.Window.width - 40)
-                MenuItem { objectName: "saveAsConfigButton"; text: i18n.catalog["file.save_as"]; onTriggered: root.controller.saveAsRequested("configuration") }
                 MenuItem { objectName: "initialViewField"; visible: root.controller.mode === "snippet"; text: i18n.catalog["view.context"] + ": " + (root.controller.initialView || i18n.catalog["view.system"]); onTriggered: contextDialog.open() }
-                MenuItem { objectName: "exampleButton"; text: i18n.catalog["editor.example"]; onTriggered: root.controller.requestAction("example", "") }
-                MenuItem { objectName: "undoExampleButton"; visible: root.controller.exampleAvailable; text: i18n.catalog["editor.undo_example"]; onTriggered: root.controller.requestAction("undo_example", "") }
-                MenuItem { objectName: "newSourceButton"; text: i18n.catalog["file.new"]; onTriggered: root.controller.requestAction("clear", "") }
-                MenuItem { objectName: "supportScopeButton"; text: i18n.catalog["support.title"]; onTriggered: supportDialog.open() }
                 MenuSeparator {}
                 MenuItem { objectName: "temporaryExportButton"; text: i18n.catalog["temporary.export"]; onTriggered: root.temporaryExportRequested() }
                 MenuItem { objectName: "temporaryCopyButton"; text: i18n.catalog["temporary.to_configuration"]; onTriggered: root.controller.requestAction("scratch", "") }
-                MenuItem { objectName: "storageInfoButton"; text: i18n.catalog["storage.locations"]; onTriggered: storageDialog.open() }
             }
         }
         AppButton {
@@ -119,11 +143,6 @@ AppCard {
         }
     }
     QuickHelpDialog { id: quickHelp; controller: root.controller }
-    AppDialog {
-        id: storageDialog
-        title: i18n.catalog["storage.locations"]
-        contentItem: SelectableText { wrapMode: TextEdit.WrapAnywhere; text: i18n.catalog["temporary.scope"] + "\n" + root.controller.temporaryPath + "\n\n" + i18n.catalog["settings.history"] + ": " + root.controller.historyPath }
-    }
     SelectionDialog {
         id: modeDialog
         objectName: "modeSelectionDialog"
@@ -146,34 +165,6 @@ AppCard {
         selectedValue: root.controller.vendor
         options: root.vendorOptions()
         onValueSelected: value => root.controller.vendor = value
-    }
-    AppDialog {
-        id: supportDialog
-        objectName: "supportDialog"
-        title: i18n.catalog["support.title"]
-        height: Math.min(620, root.Window.height - 60)
-        contentItem: ColumnLayout {
-            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; font: Typography.body; color: Colors.textSecondary; text: i18n.catalog["support.boundary"] }
-            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; font: Typography.caption; color: Colors.textSecondary; text: "H3C: " + root.controller.supportSummary.vendors.h3c.completion_references.join(" · ") + "\nHuawei: " + root.controller.supportSummary.vendors.huawei.completion_references.join(" · ") }
-            TextField { id: supportSearch; objectName: "supportSearch"; Layout.fillWidth: true; placeholderText: i18n.catalog["support.search"] }
-            ListView {
-                objectName: "supportMissingList"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                model: root.controller.supportSummary.msr7.missing_root_titles.filter(function(title) { return title.toLowerCase().indexOf(supportSearch.text.toLowerCase()) >= 0 })
-                ScrollBar.vertical: AppScrollBar {}
-                delegate: Label { required property string modelData; width: ListView.view.width; text: modelData; font: Typography.body; color: Colors.textPrimary; padding: 4; wrapMode: Text.Wrap }
-            }
-            AppButton { text: i18n.catalog["support.export"]; onClicked: supportSaveDialog.open() }
-        }
-    }
-    FileDialog {
-        id: supportSaveDialog
-        title: i18n.catalog["support.export"]
-        fileMode: FileDialog.SaveFile
-        defaultSuffix: "json"
-        onAccepted: root.controller.exportSupportInventory(String(selectedFile))
     }
     AppDialog {
         id: contextDialog

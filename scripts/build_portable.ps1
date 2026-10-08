@@ -3,6 +3,7 @@ param(
     [string]$Version = '3.2.0',
     [string]$CertificateThumbprint = '',
     [string]$PfxPath = '',
+    [ValidatePattern('^[a-z0-9-]*$')][string]$CandidateSuffix = '',
     [switch]$SkipAppBuild
 )
 
@@ -10,8 +11,10 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 $releaseRoot = Join-Path $projectRoot 'release'
 $packageName = "NetConfigLint-$Version-windows-x64-portable"
+$archiveName = $packageName
+if ($CandidateSuffix) { $archiveName += "-$CandidateSuffix" }
 $stagingRoot = Join-Path $releaseRoot $packageName
-$archivePath = Join-Path $releaseRoot "$packageName.zip"
+$archivePath = Join-Path $releaseRoot "$archiveName.zip"
 
 if (-not $SkipAppBuild) {
     & (Join-Path $PSScriptRoot 'build_windows.ps1')
@@ -79,7 +82,7 @@ Compress-Archive -LiteralPath $stagingRoot -DestinationPath $archivePath -Compre
 if ($LASTEXITCODE -ne 0) { throw 'Final ZIP license gate failed.' }
 $archive = Get-Item -LiteralPath $archivePath
 $archiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive.FullName).Hash.ToLowerInvariant()
-Set-Content -LiteralPath "$archivePath.sha256" -Encoding ASCII -Value "$archiveHash *$packageName.zip"
+Set-Content -LiteralPath "$archivePath.sha256" -Encoding ASCII -Value "$archiveHash *$archiveName.zip"
 [pscustomobject]@{
     Archive = $archive.FullName
     Bytes = $archive.Length

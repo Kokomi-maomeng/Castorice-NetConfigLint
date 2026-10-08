@@ -165,7 +165,8 @@ def test_aaa_has_unique_syntax_and_one_optional_sources_entry(desktop: tuple, na
     engine.rootContext().contextProperty("commandCompletion").toggleVendor("h3c")
     editor = find(window, name)
     editor.setProperty("text", "SYNTHETIC_ORIGINAL")
-    click(window, find(window, name + "CommandQueryButton"))
+    editor.forceActiveFocus()
+    click(window, find(window, "commandQueryButton"))
     field = find(window, name + "CommandQueryField")
     field.forceActiveFocus()
     for _ in range(3):
@@ -197,3 +198,96 @@ def test_aaa_has_unique_syntax_and_one_optional_sources_entry(desktop: tuple, na
     QTest.keyClick(window, Qt.Key.Key_Escape)
     wait_for(lambda: not detail.property("visible"))
     assert query.property("visible") and editor.property("text") == "SYNTHETIC_ORIGINAL"
+
+
+def test_save_and_save_as_are_adjacent_and_preserve_cancelled_content(desktop: tuple, tmp_path: Path) -> None:
+    window, _engine, controller = desktop
+    source = tmp_path / "current.cfg"
+    source.write_text("sysname ORIGINAL\n", "utf-8")
+    controller.loadFile(str(source))
+    controller.sourceText = "sysname EDITED\n"
+    save = find(window, "saveConfigButton")
+    save_as = find(window, "saveAsConfigButton")
+    assert save.parentItem() == save_as.parentItem()
+    assert save_as.x() >= save.x() + save.width()
+    click(window, save)
+    assert source.read_text("utf-8") == "sysname EDITED\n"
+    assert not controller.sourceDirty
+    controller.sourceText = "sysname UNSAVED\n"
+    click(window, save_as)
+    picker = find(window, "sourceSaveDialog")
+    assert picker.property("visible")
+    QMetaObject.invokeMethod(picker, "reject")
+    QTest.qWait(100)
+    assert controller.sourceText == "sysname UNSAVED\n" and controller.sourceDirty
+    assert source.read_text("utf-8") == "sysname EDITED\n"
+
+
+def test_new_configuration_has_explicit_name_and_unsaved_protection(desktop: tuple) -> None:
+    window, _engine, controller = desktop
+    new = find(window, "newSourceButton")
+    assert new.property("text") == "新建配置"
+    controller.sourceText = "sysname KEEP\n"
+    click(window, new)
+    prompt = find(window, "unsavedDialog")
+    assert prompt.property("visible")
+    click(window, find(window, "unsavedCancel"))
+    assert controller.sourceText == "sysname KEEP\n"
+    click(window, new)
+    click(window, find(window, "unsavedDiscard"))
+    assert controller.sourceText == "" and not controller.sourceDirty
+    assert find(window, "sourceIdentityLabel").property("text") == "未命名配置"
+
+
+def test_storage_locations_are_in_help_and_return_to_help(desktop: tuple) -> None:
+    window, _engine, controller = desktop
+    button = find(window, "storageInfoButton")
+    assert not button.property("visible")
+    click(window, find(window, "quickHelpButton"))
+    find(window, "quickHelpTabs").setProperty("currentIndex", 2)
+    QTest.qWait(100)
+    click(window, button)
+    storage = find(window, "storageLocationsDialog")
+    assert storage.property("visible")
+    text = find(window, "storageLocationsText").property("text")
+    assert controller.temporaryPath in text and controller.historyPath in text
+    capture(window, "help-storage-zh")
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    wait_for(lambda: not storage.property("visible"))
+    assert find(window, "quickHelpDialog").property("visible")
+
+
+def test_toolbar_query_defaults_to_source_and_handles_hidden_draft(desktop: tuple) -> None:
+    window, engine, _controller = desktop
+    query_button = find(window, "commandQueryButton")
+    assert query_button.property("text") == "命令查询"
+    source_query = find(window, "configurationTextAreaCommandQuery")
+    click(window, query_button)
+    assert source_query.property("visible")
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    find(window, "temporaryTextArea").forceActiveFocus()
+    preferences = engine.rootContext().contextProperty("preferences")
+    preferences.setValue("panels", ["diagnostics"])
+    QTest.qWait(100)
+    click(window, query_button)
+    assert source_query.property("visible")
+    assert not find(window, "temporaryTextAreaCommandQuery").property("visible")
+
+
+def test_obsolete_sample_and_inventory_controls_are_absent(desktop: tuple) -> None:
+    window, _engine, controller = desktop
+    for name in (
+        "exampleButton",
+        "undoExampleButton",
+        "supportScopeButton",
+        "supportDialog",
+        "configurationTextAreaCommandQueryButton",
+        "temporaryTextAreaCommandQueryButton",
+    ):
+        assert window.findChild(QObject, name) is None
+    assert controller.metaObject().indexOfProperty("exampleAvailable") == -1
+    assert controller.metaObject().indexOfProperty("supportSummary") == -1
+    controller.sourceText = "sysname KEEP\n"
+    controller.requestAction("example", "")
+    controller.requestAction("undo_example", "")
+    assert controller.sourceText == "sysname KEEP\n"

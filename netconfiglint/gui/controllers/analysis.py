@@ -123,9 +123,6 @@ class AnalysisController(QObject):
         self._running_initial_view = ""
         self._pending_action: tuple[str, str] | None = None
         self._pending_save_scopes: list[str] = []
-        self._example_snapshot: (
-            tuple[str, str, str, Path | None, str, str, str, str, FileIdentity | None] | None
-        ) = None
         self._revision = 0
         self._loading = False
         self._load_revision = -1
@@ -910,10 +907,8 @@ class AnalysisController(QObject):
             "load",
             "history",
             "clear",
-            "example",
             "close",
             "scratch",
-            "undo_example",
         }:
             return
         if action == "history":
@@ -975,43 +970,9 @@ class AnalysisController(QObject):
             self.openHistory(argument)
         elif action == "clear":
             self.clear()
-        elif action == "example":
-            self._example_snapshot = (
-                self._source_text,
-                self._saved_source,
-                self._file_name,
-                self._file_path,
-                self._source_identity,
-                self._vendor,
-                self._mode,
-                self._initial_view,
-                self._file_identity,
-            )
-            self.clear()
-            self._set_vendor("h3c")
-            self._set_mode("snippet")
-            self._set_initial_view("")
-            self._set_source_text(
-                "sysname LAB-SW\n# Synthetic example\nvlan 10\n"
-                "interface GigabitEthernet 1/0/1\n port link-type access\n port access vlan 10\n#\n"
-            )
         elif action == "scratch":
             self.clear()
             self._set_source_text(self._temporary_text)
-        elif action == "undo_example" and self._example_snapshot is not None:
-            text, saved, name, path, identity, vendor, mode, initial_view, file_identity = (
-                self._example_snapshot
-            )
-            self._set_vendor(vendor)
-            self._set_mode(mode)
-            self._set_initial_view(initial_view)
-            self._set_source_text(text)
-            self._saved_source, self._file_name = saved, name
-            self._file_path, self._source_identity = path, identity
-            self._file_identity = file_identity
-            self._example_snapshot = None
-            self.fileNameChanged.emit()
-            self.workspaceChanged.emit()
         elif action == "close":
             self.closeApproved.emit()
 
@@ -1021,10 +982,6 @@ class AnalysisController(QObject):
             self.saveAsRequested.emit("configuration")
         else:
             self.saveSourceFile(str(self._file_path))
-
-    exampleAvailable = Property(
-        bool, lambda self: self._example_snapshot is not None, notify=workspaceChanged
-    )
 
     @Slot(str, result=bool)
     def saveSourceFile(self, value: str) -> bool:
@@ -1159,26 +1116,6 @@ class AnalysisController(QObject):
             self.historyEnabledChanged.emit()
         except OSError:
             self.toastRequested.emit("history.write_error")
-
-    def _support_summary(self) -> dict[str, Any]:
-        from netconfiglint.core.support import support_scope
-
-        return support_scope()
-
-    supportSummary = Property("QVariantMap", _support_summary, constant=True)  # type: ignore[arg-type]
-
-    @Slot(str, result=bool)
-    def exportSupportInventory(self, value: str) -> bool:
-        from netconfiglint.core.support import export_support_inventory
-
-        path = QUrl(value).toLocalFile() if value.startswith("file:") else value
-        try:
-            export_support_inventory(path)
-        except (OSError, ValueError):
-            self.toastRequested.emit("file.save_error")
-            return False
-        self.toastRequested.emit("file.saved")
-        return True
 
     def close(self) -> None:
         self._closing = True

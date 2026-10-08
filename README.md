@@ -19,7 +19,10 @@ and [v2.0 acceptance report](docs/v2.0-acceptance.md) for earlier release eviden
 The workspace keeps editing and analysis in view. Help collects the getting-started
 steps, shortcuts and scope notes. Command details show unique syntaxes and views;
 manual references are available through one optional Sources entry. Empty file
-identities no longer create blank hover overlays. See the [v3.2 interface record](docs/v3.2-interface.md).
+identities no longer create blank hover overlays. Save and Save as stay together in
+the toolbar, alongside New configuration and Command lookup. Storage locations are
+under Help; the sample configuration and the internal support inventory window have
+been removed. See the [v3.2 interface record](docs/v3.2-interface.md).
 This candidate is for local user testing; it has not been published to GitHub.
 
 ## Desktop v3.1
@@ -37,7 +40,7 @@ See the [37-item repair record](docs/v3.0-ux-repairs.md) and
 [command support matrix](docs/v3.0-command-support.md) for changes and explicit scope.
 
 Configuration and the local draft track unsaved changes independently. Opening another
-source, restoring history, loading an example, clearing configuration, and closing the
+source, restoring history, clearing configuration, and closing the
 window offer Save, Discard, or Cancel. Save / Save as writes the complete configuration.
 The local draft has its own Save draft and export actions and does not participate in
 analysis. File identity and modified state remain visible. Failed or cancelled file
@@ -196,7 +199,6 @@ providing the whole device configuration and any available operational output. U
 for operational output without configuration, or **Message** for logs and command errors.
 
 ```console
-netconfiglint check examples/huawei-basic.cfg
 netconfiglint check config.txt --mode snippet --vendor auto --format text
 netconfiglint check config.txt --mode full --vendor huawei --format json
 netconfiglint check h3c.cfg --mode full --vendor h3c --format json

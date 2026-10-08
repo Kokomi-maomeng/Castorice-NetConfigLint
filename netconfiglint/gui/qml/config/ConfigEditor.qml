@@ -340,12 +340,7 @@ AppCard {
             Layout.fillWidth: true
             Layout.leftMargin: 12
             Layout.rightMargin: 12
-            ToolButton {
-                objectName: root.editorObjectName + "CommandQueryButton"
-                text: i18n.catalog["completion.query"]
-                onClicked: root.openCommandQuery()
-                AppToolTip { visible: parent.hovered; text: Qt.platform.os === "osx" ? i18n.catalog["completion.query_shortcut"].replace(/Ctrl/g, "⌘") : i18n.catalog["completion.query_shortcut"] }
-            }
+            visible: editor.fullDocumentSelected || editor.pagedPreview
             Label {
                 objectName: root.editorObjectName + "DocumentSelection"
                 Layout.fillWidth: true

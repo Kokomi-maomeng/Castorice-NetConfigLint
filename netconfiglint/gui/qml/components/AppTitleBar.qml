@@ -11,6 +11,7 @@ Item {
     signal openRequested()
     signal exportRequested()
     signal temporaryExportRequested()
+    signal commandQueryRequested()
     signal aboutRequested()
     signal minimizeRequested()
     signal maximizeRequested()
@@ -54,6 +55,7 @@ Item {
             onOpenRequested: root.openRequested()
             onExportRequested: root.exportRequested()
             onTemporaryExportRequested: root.temporaryExportRequested()
+            onCommandQueryRequested: root.commandQueryRequested()
         }
         ToolButton {
             objectName: "brandAboutButton"

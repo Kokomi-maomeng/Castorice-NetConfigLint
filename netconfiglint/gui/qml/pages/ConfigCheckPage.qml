@@ -30,6 +30,10 @@ Item {
     function openFileDialog() { openDialog.open() }
     function openExportDialog() { exportOptions.open() }
     function openTemporaryExportDialog() { temporaryFileDialog.open() }
+    function openCommandQuery() {
+        var card = focusedEditorCard && focusedEditorCard.visible ? focusedEditorCard : configEditor
+        card.openCommandQuery()
+    }
     function panel(key) { return key === "configuration" ? configEditor : (key === "diagnostics" ? analysisPanel : temporaryEditor) }
     function savePanelSizes() {
         var key = root.narrow ? "panelHeights" : "panelWidths"
@@ -414,11 +418,6 @@ Item {
         fileMode: FileDialog.SaveFile
         defaultSuffix: "txt"
         onAccepted: root.controller.exportTemporaryFile(String(selectedFile))
-    }
-    AppDialog {
-        id: storageDialog
-        title: i18n.catalog["storage.locations"]
-        contentItem: SelectableText { wrapMode: TextEdit.WrapAnywhere; text: i18n.catalog["editor.temporary"] + ": " + root.controller.temporaryPath + "\n" + i18n.catalog["settings.history"] + ": " + root.controller.historyPath }
     }
     readonly property var focusedSaveTarget: {
         var item = root.Window.window ? root.Window.window.activeFocusItem : null

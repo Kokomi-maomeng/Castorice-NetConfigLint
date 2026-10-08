@@ -84,18 +84,16 @@ def test_unsaved_scratch_and_source_are_separate(tmp_path: Path, qapp: object) -
     controller.close()
 
 
-def test_example_can_be_undone_without_saving_over_open_file(tmp_path: Path, qapp: object) -> None:
+def test_new_configuration_does_not_overwrite_open_file(tmp_path: Path, qapp: object) -> None:
     controller = controller_at(tmp_path)
     source = tmp_path / "original.cfg"
     source.write_text("sysname ORIGINAL\n", encoding="utf-8")
     controller.loadFile(str(source))
-    controller.requestAction("example", "")
-    assert "LAB-SW" in controller.sourceText
-    controller.requestAction("undo_example", "")
-    controller.resolveUnsaved("discard")
-    assert controller.sourceText == "sysname ORIGINAL\n"
-    assert controller.fileName == "original.cfg"
+    controller.requestAction("clear", "")
+    assert controller.sourceText == "" and controller.filePath == ""
+    assert controller.fileName == ""
     assert not controller.sourceDirty
+    assert source.read_text(encoding="utf-8") == "sysname ORIGINAL\n"
     controller.close()
 
 
@@ -249,7 +247,7 @@ def test_full_history_title_is_stable_across_loads_and_writes(tmp_path: Path, qa
     assert title.count("LAB-STABLE") == 1
 
 
-def test_undo_example_restores_vendor_mode_context_and_dirty_baseline(tmp_path: Path, qapp: object) -> None:
+def test_cancel_new_configuration_keeps_context_and_dirty_content(tmp_path: Path, qapp: object) -> None:
     controller = controller_at(tmp_path)
     source = tmp_path / "huawei.cfg"
     source.write_text("sysname ORIGINAL\n", encoding="utf-8")
@@ -257,11 +255,12 @@ def test_undo_example_restores_vendor_mode_context_and_dirty_baseline(tmp_path: 
     controller.mode = "full"
     controller.initialView = "bgp 65000"
     controller.loadFile(str(source))
-    controller.requestAction("example", "")
-    controller.requestAction("undo_example", "")
-    controller.resolveUnsaved("discard")
+    controller.sourceText += "# unsaved edit\n"
+    controller.requestAction("clear", "")
+    controller.resolveUnsaved("cancel")
     assert (controller.vendor, controller.mode, controller.initialView) == ("huawei", "full", "bgp 65000")
-    assert controller.sourceText == "sysname ORIGINAL\n" and not controller.sourceDirty
+    assert controller.sourceText == "sysname ORIGINAL\n# unsaved edit\n" and controller.sourceDirty
+    assert source.read_text(encoding="utf-8") == "sysname ORIGINAL\n"
     assert controller.filePath == str(source)
     controller.close()
 
@@ -283,6 +282,9 @@ def test_toolbar_and_pending_warning_are_accessible(tmp_path: Path, qapp: object
         QTest.qWait(200)
         for name in (
             "openButton",
+            "newSourceButton",
+            "sourceSaveActions",
+            "commandQueryButton",
             "modeSelectionField",
             "vendorSelectionField",
             "completionButton",
