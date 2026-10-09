@@ -4,10 +4,22 @@ import re
 import time
 from bisect import bisect_right
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 
 from PySide6.QtCore import QObject, QTimer, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QSyntaxHighlighter, QTextCharFormat, QTextDocument
+
+from netconfiglint.commands.completion import commands
+
+
+@lru_cache(maxsize=1)
+def _command_heads() -> frozenset[str]:
+    """Color catalogued command roots, never arbitrary words typed at line start."""
+    return frozenset(
+        (entry.tokens[1] if entry.tokens[0] == "undo" and len(entry.tokens) > 1 else entry.tokens[0]).lower()
+        for entry in commands()
+    ) | {"sys"}  # Common system-view shorthand, also recognized by the lexer.
 
 
 class NetworkConfigHighlighter(QSyntaxHighlighter):
@@ -138,11 +150,13 @@ class NetworkConfigHighlighter(QSyntaxHighlighter):
         if self._ANNOTATION.match(text):
             apply(0, len(text), "section")
             return
-        if match := self._COMMAND_HEAD.search(text):
+        head = self._COMMAND_HEAD.search(text)
+        known_command = head is not None and head.group(1).split()[-1].lower() in _command_heads()
+        if known_command and (match := head):
             apply(match.start(1), match.end(1), "keyword")
-        if match := self._BLOCK.search(text):
+        if known_command and (match := self._BLOCK.search(text)):
             apply(match.start(), match.end(), "block")
-        if match := self._DESCRIPTION.match(text):
+        if known_command and (match := self._DESCRIPTION.match(text)):
             apply(match.end(), len(text), "quoted")
             return
         quoted = list(self._QUOTED.finditer(text))
@@ -150,7 +164,7 @@ class NetworkConfigHighlighter(QSyntaxHighlighter):
         def in_quote(match: re.Match[str]) -> bool:
             return any(match.start() < span.end() and match.end() > span.start() for span in quoted)
 
-        for match in self._KEYWORDS.finditer(text):
+        for match in self._KEYWORDS.finditer(text) if known_command else ():
             if not in_quote(match):
                 apply(match.start(), match.end(), "keyword")
         for match in self._ADDRESS.finditer(text):
@@ -161,7 +175,7 @@ class NetworkConfigHighlighter(QSyntaxHighlighter):
                 apply(match.start(), match.end(), "number")
         for match in quoted:
             apply(match.start(), match.end(), "quoted")
-        if self._SECURITY_COMMAND.match(text):
+        if known_command and self._SECURITY_COMMAND.match(text):
             for match in self._SENSITIVE.finditer(text):
                 if not in_quote(match):
                     apply(match.start(), match.end(), "sensitive")

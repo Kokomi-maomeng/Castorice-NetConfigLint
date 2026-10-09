@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPoint, Qt, QUrl
+from PySide6.QtGui import QFontInfo, QGuiApplication, QInputMethodEvent, QTextDocument
 from PySide6.QtTest import QTest
 
-from netconfiglint.gui.app.main import create_engine, dispose_engine
+from netconfiglint.gui.app.main import configure_portable_storage, create_engine, dispose_engine
+from netconfiglint.gui.bridge import NetworkConfigHighlighter
 from netconfiglint.gui.completion import compact_references
 from netconfiglint.gui.controllers import AnalysisController
 from netconfiglint.gui.models.history import HistoryStore
@@ -251,6 +254,127 @@ def test_new_configuration_has_explicit_name_and_unsaved_protection(desktop: tup
     assert find(window, "sourceIdentityLabel").property("text") == "未命名配置"
 
 
+def test_primary_controls_and_editors_share_font_and_size(desktop: tuple) -> None:
+    window, _engine, _controller = desktop
+    names = (
+        "openButton",
+        "newSourceButton",
+        "saveConfigButton",
+        "saveAsConfigButton",
+        "exportButton",
+        "commandQueryButton",
+        "quickHelpButton",
+        "initialViewField",
+        "configurationTextArea",
+        "temporaryTextArea",
+        "historySearchField",
+    )
+    fonts = [find(window, name).property("font") for name in names]
+    assert all(font.families() == fonts[0].families() for font in fonts)
+    assert all(font.pixelSize() == 15 and font.weight() == fonts[0].weight() for font in fonts)
+    assert all(QFontInfo(font).family() == "Noto Sans SC" for font in fonts)
+    capture(window, "uniform-fonts-zh")
+
+
+@pytest.mark.parametrize("name", ["configurationTextArea", "temporaryTextArea"])
+def test_ime_preedit_hides_empty_hint_until_cancel_or_commit(desktop: tuple, name: str) -> None:
+    window, _engine, controller = desktop
+    editor = find(window, name)
+    hint = find(window, name + "EmptyHint")
+    editor.forceActiveFocus()
+    assert hint.property("visible")
+    event = QInputMethodEvent("中文候选", [])
+    assert QGuiApplication.sendEvent(editor, event)
+    QTest.qWait(60)
+    assert editor.property("inputMethodComposing") and editor.property("text") == ""
+    assert not hint.property("visible")
+    capture(window, name + "-ime-preedit")
+    QGuiApplication.sendEvent(editor, QInputMethodEvent("", []))
+    QTest.qWait(30)
+    assert hint.property("visible")
+    QGuiApplication.sendEvent(editor, QInputMethodEvent("中文", []))
+    event = QInputMethodEvent()
+    event.setCommitString("中文")
+    QGuiApplication.sendEvent(editor, event)
+    QTest.qWait(30)
+    assert editor.property("text") == "中文" and not hint.property("visible")
+    text = controller.sourceText if name == "configurationTextArea" else controller.temporaryText
+    assert text == "中文"
+
+
+def test_query_placeholder_stays_inside_border_and_hides_during_preedit(desktop: tuple) -> None:
+    window, _engine, _controller = desktop
+    click(window, find(window, "commandQueryButton"))
+    field = find(window, "configurationTextAreaCommandQueryField")
+    placeholder = find(window, "configurationTextAreaCommandQueryFieldPlaceholder")
+    field.forceActiveFocus()
+    QTest.qWait(350)
+    assert placeholder.property("visible")
+    assert placeholder.y() >= 0 and placeholder.y() + placeholder.height() <= field.height()
+    assert placeholder.x() >= 0 and placeholder.x() + placeholder.width() <= field.width()
+    capture(window, "query-focused-placeholder")
+    QGuiApplication.sendEvent(field, QInputMethodEvent("中文", []))
+    QTest.qWait(30)
+    assert not placeholder.property("visible")
+    QGuiApplication.sendEvent(field, QInputMethodEvent("", []))
+    assert placeholder.property("visible")
+    QTest.keyClick(window, Qt.Key.Key_A)
+    assert field.property("text") == "a" and not placeholder.property("visible")
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_random_words_never_receive_command_colors(qapp: Any, dark: bool) -> None:
+    document = QTextDocument("asdfgh\nfoobar peer shutdown\nstp mode mstp\nundo shutdown\nxyz 192.0.2.1")
+    highlighter = NetworkConfigHighlighter(document, dark=dark)
+    highlighter.rehighlight()
+    for line in (0, 1):
+        assert not document.findBlockByNumber(line).layout().formats()
+    for line in (2, 3):
+        assert document.findBlockByNumber(line).layout().formats()
+    address = document.findBlockByNumber(4).layout().formats()
+    assert all(part.start >= len("xyz ") for part in address)
+
+
+def test_starting_view_is_optional_and_settings_menu_has_only_three_rows(desktop: tuple) -> None:
+    window, _engine, controller = desktop
+    assert not find(window, "toolbarMoreButton").property("visible")
+    assert controller.initialView == ""
+    click(window, find(window, "initialViewField"))
+    assert find(window, "contextDialog").property("visible")
+    find(window, "contextInput").setProperty("text", "bgp 65000")
+    click(window, find(window, "applyInitialViewButton"))
+    assert controller.initialView == "bgp 65000"
+    click(window, find(window, "initialViewField"))
+    click(window, find(window, "clearInitialViewButton"))
+    click(window, find(window, "applyInitialViewButton"))
+    assert controller.initialView == ""
+    window.setWidth(640)
+    QTest.qWait(200)
+    click(window, find(window, "toolbarMoreButton"))
+    menu = find(window, "analysisSettingsMenu")
+    assert menu.property("count") == 3 and 120 <= menu.property("height") <= 140
+    capture(window, "analysis-settings-compact")
+
+
+def test_portable_storage_follows_each_executable_location(
+    qapp: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for key in ("QML_DISK_CACHE_PATH", "TMP", "TEMP"):
+        monkeypatch.setenv(key, os.environ.get(key, ""))
+    for name in ("Portable A", "便携目录 B"):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "portable.flag").write_text("portable", "ascii")
+        monkeypatch.setattr(sys, "executable", str(root / "NetConfigLint.exe"))
+        assert configure_portable_storage() == root / "data"
+        controller = AnalysisController(async_enabled=False)
+        try:
+            assert Path(controller.historyPath) == root / "history/history.json"
+            assert Path(controller.temporaryPath) == root / "temporary/editor.txt"
+        finally:
+            controller.close()
+
+
 def test_compact_toolbar_keeps_file_actions_and_analysis_settings_reachable(desktop: tuple) -> None:
     window, engine, controller = desktop
     window.setWidth(640)
@@ -287,21 +411,19 @@ def test_compact_toolbar_keeps_file_actions_and_analysis_settings_reachable(desk
     capture(window, "compact-toolbar-640-en")
 
 
-def test_storage_locations_are_in_help_and_return_to_help(desktop: tuple) -> None:
+def test_storage_locations_are_directly_visible_in_help(desktop: tuple) -> None:
     window, _engine, controller = desktop
-    button = find(window, "storageInfoButton")
-    assert not button.property("visible")
+    paths = find(window, "storageLocationsText")
+    assert not paths.property("visible")
     click(window, find(window, "quickHelpButton"))
     find(window, "quickHelpTabs").setProperty("currentIndex", 2)
     QTest.qWait(100)
-    click(window, button)
-    storage = find(window, "storageLocationsDialog")
-    assert storage.property("visible")
-    text = find(window, "storageLocationsText").property("text")
+    assert paths.property("visible")
+    text = paths.property("text")
     assert controller.temporaryPath in text and controller.historyPath in text
     capture(window, "help-storage-zh")
-    QTest.keyClick(window, Qt.Key.Key_Escape)
-    wait_for(lambda: not storage.property("visible"))
+    assert window.findChild(QObject, "storageLocationsDialog") is None
+    assert window.findChild(QObject, "storageInfoButton") is None
     assert find(window, "quickHelpDialog").property("visible")
 
 
@@ -331,6 +453,9 @@ def test_obsolete_sample_and_inventory_controls_are_absent(desktop: tuple) -> No
         "supportDialog",
         "configurationTextAreaCommandQueryButton",
         "temporaryTextAreaCommandQueryButton",
+        "temporaryExportButton",
+        "temporaryCopyButton",
+        "temporaryFileDialog",
     ):
         assert window.findChild(QObject, name) is None
     assert controller.metaObject().indexOfProperty("exampleAvailable") == -1

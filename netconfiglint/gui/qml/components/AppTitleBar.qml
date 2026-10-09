@@ -10,7 +10,6 @@ Item {
     signal toggleRequested()
     signal openRequested()
     signal exportRequested()
-    signal temporaryExportRequested()
     signal commandQueryRequested()
     signal aboutRequested()
     signal minimizeRequested()
@@ -54,7 +53,6 @@ Item {
             controller: root.controller
             onOpenRequested: root.openRequested()
             onExportRequested: root.exportRequested()
-            onTemporaryExportRequested: root.temporaryExportRequested()
             onCommandQueryRequested: root.commandQueryRequested()
         }
         ToolButton {

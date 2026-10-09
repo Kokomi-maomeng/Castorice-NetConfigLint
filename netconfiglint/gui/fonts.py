@@ -17,17 +17,11 @@ def load_fonts() -> None:
             raise RuntimeError(f"Could not load bundled font: {path.name}")
 
 
-def make_font(size: int, weight: int = 400, *, mono: bool = False) -> QFont:
+def make_font(size: int, weight: int = 400) -> QFont:
     font = QFont()
-    candidates = (
-        ["Cascadia Mono", "SFMono-Regular", "Consolas", "Noto Sans Mono", "DejaVu Sans Mono"]
-        if mono
-        else ["Noto Sans SC", "Roboto", "Segoe UI", "sans-serif"]
-    )
+    candidates = ["Noto Sans SC", "Roboto", "Segoe UI", "sans-serif"]
     available = set(QFontDatabase.families())
     families = [name for name in candidates if name in available]
-    if not families and mono:
-        families = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).families()
     font.setFamilies(families)
     font.setPixelSize(size)
     font.setWeight(QFont.Weight(weight))
@@ -43,9 +37,9 @@ class FontPalette(QObject):
             "title": make_font(22, 600),
             "subtitle": make_font(17, 600),
             "body": make_font(15),
-            "label": make_font(14, 600),
+            "label": make_font(15, 600),
             "caption": make_font(13),
-            "monospace": make_font(14, mono=True),
+            "code": make_font(15),
         }
         return fonts
 
@@ -53,4 +47,4 @@ class FontPalette(QObject):
 
     @Slot(int, result=QFont)
     def editorFont(self, size: int) -> QFont:
-        return make_font(size, mono=True)
+        return make_font(size)

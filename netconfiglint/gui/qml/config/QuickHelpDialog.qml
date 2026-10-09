@@ -65,28 +65,21 @@ AppDialog {
                     text: i18n.catalog["help.scope"]
                     wrapMode: TextEdit.Wrap
                 }
-                AppButton {
-                    objectName: "storageInfoButton"
+                SelectableText {
+                    Layout.fillWidth: true
                     visible: tabs.currentIndex === 2
                     text: i18n.catalog["storage.locations"]
-                    onClicked: storageDialog.open()
+                    font: Typography.label
+                }
+                SelectableText {
+                    objectName: "storageLocationsText"
+                    Layout.fillWidth: true
+                    visible: tabs.currentIndex === 2
+                    wrapMode: TextEdit.WrapAnywhere
+                    text: i18n.catalog["temporary.local_draft"] + "\n" + root.controller.temporaryPath
+                        + "\n\n" + i18n.catalog["settings.history"] + "\n" + root.controller.historyPath
                 }
             }
-        }
-    }
-    AppDialog {
-        id: storageDialog
-        objectName: "storageLocationsDialog"
-        title: i18n.catalog["storage.locations"]
-        footer: DialogButtonBox {
-            AppButton { text: i18n.catalog["common.close"]; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            onRejected: storageDialog.close()
-        }
-        contentItem: SelectableText {
-            objectName: "storageLocationsText"
-            wrapMode: TextEdit.WrapAnywhere
-            text: i18n.catalog["temporary.local_draft"] + "\n" + root.controller.temporaryPath
-                + "\n\n" + i18n.catalog["settings.history"] + "\n" + root.controller.historyPath
         }
     }
 }

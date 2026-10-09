@@ -7,5 +7,5 @@ QtObject {
     readonly property font body: fontPalette.fonts.body
     readonly property font label: fontPalette.fonts.label
     readonly property font caption: fontPalette.fonts.caption
-    readonly property font monospace: fontPalette.fonts.monospace
+    readonly property font code: fontPalette.fonts.code
 }

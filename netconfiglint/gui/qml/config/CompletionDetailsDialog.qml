@@ -162,7 +162,7 @@ AppDialog {
                     objectName: index === 0 ? root.ownerName + "CompletionSyntaxes" : ""
                     width: parent.width
                     text: modelData.syntax
-                    font: fontPalette.editorFont(14)
+                    font: Typography.code
                     color: Colors.textPrimary
                     wrapMode: TextEdit.Wrap
                 }
@@ -218,7 +218,7 @@ AppDialog {
                     width: ListView.view.width
                     spacing: 6
                     SelectableText { width: parent.width; text: modelData.scopes.join("\n"); wrapMode: TextEdit.Wrap; font: Typography.caption }
-                    SelectableText { width: parent.width; text: modelData.syntaxes.join("\n"); wrapMode: TextEdit.Wrap; font: fontPalette.editorFont(12) }
+                    SelectableText { width: parent.width; text: modelData.syntaxes.join("\n"); wrapMode: TextEdit.Wrap; font: Typography.caption }
                     ToolButton {
                         text: i18n.catalog["completion.open_source"] + " ↗"
                         onClicked: Qt.openUrlExternally(modelData.url)

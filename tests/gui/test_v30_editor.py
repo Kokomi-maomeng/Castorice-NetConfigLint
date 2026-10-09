@@ -310,8 +310,8 @@ def test_small_english_blank_window_keeps_scrollable_workspace_and_real_editor_i
 ) -> None:
     original = font_module.make_font
 
-    def larger_font(size: int, weight: int = 400, *, mono: bool = False):
-        return original(round(size * font_scale), weight, mono=mono)
+    def larger_font(size: int, weight: int = 400):
+        return original(round(size * font_scale), weight)
 
     monkeypatch.setattr(font_module, "make_font", larger_font)
     controller = AnalysisController(
@@ -393,11 +393,11 @@ def test_small_english_blank_window_keeps_scrollable_workspace_and_real_editor_i
             panel = _find(window, name)
             if panel.property("visible"):
                 assert panel.height() >= 479
-        more = _find(window, "toolbarMoreButton")
-        point = more.mapToScene(QPointF(more.width() / 2, more.height() / 2)).toPoint()
+        context = _find(window, "initialViewField")
+        point = context.mapToScene(QPointF(context.width() / 2, context.height() / 2)).toPoint()
         QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=point)
-        QTest.qWait(20)
-        assert _find(window, "initialViewField").property("visible")
+        QTest.qWait(200)
+        assert _find(window, "contextDialog").property("visible")
     finally:
         if engine is not None:
             dispose_engine(qapp, engine, controller)

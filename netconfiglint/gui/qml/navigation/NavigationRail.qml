@@ -106,7 +106,7 @@ Rectangle {
             font: Typography.caption
             wrapMode: Text.WordWrap
         }
-        TextField {
+        AppTextField {
             objectName: "historySearchField"
             Layout.fillWidth: true
             visible: root.expanded && root.historyExpanded

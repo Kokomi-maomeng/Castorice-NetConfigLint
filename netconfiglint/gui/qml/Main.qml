@@ -175,7 +175,6 @@ ApplicationWindow {
             onMaximizeRequested: window.toggleMaximize()
             onOpenRequested: { window.currentPage = 0; checkPage.openFileDialog() }
             onExportRequested: { window.currentPage = 0; checkPage.openExportDialog() }
-            onTemporaryExportRequested: { window.currentPage = 0; checkPage.openTemporaryExportDialog() }
             onCommandQueryRequested: { window.currentPage = 0; checkPage.openCommandQuery() }
             onAboutRequested: {
                 window.currentPage = window.currentPage === 1 ? 0 : 1

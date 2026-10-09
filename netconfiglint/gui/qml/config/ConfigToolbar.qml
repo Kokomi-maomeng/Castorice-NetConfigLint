@@ -10,7 +10,6 @@ AppCard {
     readonly property bool compact: root.Window.width < 1000
     signal openRequested()
     signal exportRequested()
-    signal temporaryExportRequested()
     signal commandQueryRequested()
     implicitWidth: 0
     implicitHeight: Math.max(40, toolbarFlow.implicitHeight)
@@ -92,6 +91,13 @@ AppCard {
             onClicked: completionDialog.open()
         }
         AppButton {
+            objectName: "initialViewField"
+            visible: root.controller.mode === "snippet"
+            implicitHeight: 40
+            text: i18n.catalog["view.context"] + (root.controller.initialView ? ": " + root.controller.initialView : "")
+            onClicked: contextDialog.open()
+        }
+        AppButton {
             objectName: "quickHelpButton"
             implicitHeight: 40
             text: i18n.catalog["help.title"]
@@ -100,20 +106,18 @@ AppCard {
         AppButton {
             id: moreButton
             objectName: "toolbarMoreButton"
+            visible: root.compact
             implicitHeight: 40
-            text: i18n.catalog["toolbar.more"]
+            text: i18n.catalog["toolbar.analysis_settings"]
             onClicked: moreMenu.open()
             AppMenu {
                 id: moreMenu
+                objectName: "analysisSettingsMenu"
                 y: moreButton.height + 6
                 width: Math.min(360, root.Window.width - 40)
-                MenuItem { objectName: "compactModeButton"; visible: root.compact; text: i18n.catalog["toolbar.mode"] + ": " + i18n.catalog["mode." + root.controller.mode]; onTriggered: modeDialog.open() }
-                MenuItem { objectName: "compactVendorButton"; visible: root.compact; text: i18n.catalog["toolbar.vendor"] + ": " + root.vendorLabel(); onTriggered: vendorDialog.open() }
-                MenuItem { objectName: "compactCompletionButton"; visible: root.compact; text: i18n.catalog["completion.title"] + ": " + (commandCompletion.automatic ? i18n.catalog["vendor.auto"] : commandCompletion.selectedVendors.join(" + ")); onTriggered: completionDialog.open() }
-                MenuItem { objectName: "initialViewField"; visible: root.controller.mode === "snippet"; text: i18n.catalog["view.context"] + ": " + (root.controller.initialView || i18n.catalog["view.system"]); onTriggered: contextDialog.open() }
-                MenuSeparator { visible: root.compact || root.controller.mode === "snippet" }
-                MenuItem { objectName: "temporaryExportButton"; text: i18n.catalog["temporary.export"]; onTriggered: root.temporaryExportRequested() }
-                MenuItem { objectName: "temporaryCopyButton"; text: i18n.catalog["temporary.to_configuration"]; onTriggered: root.controller.requestAction("scratch", "") }
+                AppMenuItem { objectName: "compactModeButton"; text: i18n.catalog["toolbar.mode"] + ": " + i18n.catalog["mode." + root.controller.mode]; onTriggered: modeDialog.open() }
+                AppMenuItem { objectName: "compactVendorButton"; text: i18n.catalog["toolbar.vendor"] + ": " + root.vendorLabel(); onTriggered: vendorDialog.open() }
+                AppMenuItem { objectName: "compactCompletionButton"; text: i18n.catalog["completion.title"] + ": " + (commandCompletion.automatic ? i18n.catalog["vendor.auto"] : commandCompletion.selectedVendors.join(" + ")); onTriggered: completionDialog.open() }
             }
         }
         AppButton {
@@ -177,18 +181,15 @@ AppCard {
         id: contextDialog
         objectName: "contextDialog"
         title: i18n.catalog["view.context"]
+        onAboutToShow: contextInput.text = root.controller.initialView
         contentItem: ColumnLayout {
             Label { Layout.fillWidth: true; text: i18n.catalog["view.help"]; wrapMode: Text.Wrap; font: Typography.body; color: Colors.textSecondary }
-            TextField { id: contextInput; objectName: "contextInput"; Layout.fillWidth: true; placeholderText: "bgp 65000 / interface GigabitEthernet1/0/1"; text: root.controller.initialView; maximumLength: 160 }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 6
-                AppButton { text: i18n.catalog["view.system"]; onClicked: contextInput.text = "" }
-                AppButton { text: "BGP"; onClicked: contextInput.text = "bgp 65000" }
-                AppButton { text: "OSPF"; onClicked: contextInput.text = "ospf 1" }
-                AppButton { text: i18n.catalog["view.interface"]; onClicked: contextInput.text = "interface GigabitEthernet1/0/1" }
+            AppTextField { id: contextInput; objectName: "contextInput"; Layout.fillWidth: true; placeholderText: i18n.catalog["view.input"]; maximumLength: 160 }
+            RowLayout {
+                AppButton { objectName: "clearInitialViewButton"; text: i18n.catalog["view.system"]; onClicked: contextInput.clear() }
+                Item { Layout.fillWidth: true }
+                AppButton { objectName: "applyInitialViewButton"; text: i18n.catalog["common.done"]; onClicked: { root.controller.initialView = contextInput.text; contextDialog.close() } }
             }
-            AppButton { text: i18n.catalog["common.done"]; onClicked: { root.controller.initialView = contextInput.text; contextDialog.close() } }
         }
     }
     AppDialog {

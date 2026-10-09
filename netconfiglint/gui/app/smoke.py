@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import os
 import platform
+import sys
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QEventLoop, QMetaObject, QObject, QTimer, qVersion
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QFontInfo, QGuiApplication, QInputMethodEvent
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 
@@ -101,6 +102,39 @@ def run_smoke(
 
     def analyze_sample() -> None:
         try:
+            input_checks = []
+            open_button = window.findChild(QObject, "openButton")
+            if open_button is None:
+                raise RuntimeError("Primary controls unavailable")
+            base_font = open_button.property("font")
+            for editor_name in ("configurationTextArea", "temporaryTextArea"):
+                editor = window.findChild(QObject, editor_name)
+                hint = window.findChild(QObject, editor_name + "EmptyHint")
+                if editor is None or hint is None:
+                    raise RuntimeError("Input editor unavailable")
+                font = editor.property("font")
+                if (font.families(), font.pixelSize(), font.weight()) != (
+                    base_font.families(),
+                    base_font.pixelSize(),
+                    base_font.weight(),
+                ):
+                    raise RuntimeError("Editor typography differs from primary controls")
+                QMetaObject.invokeMethod(editor, "forceActiveFocus")
+                QGuiApplication.sendEvent(editor, QInputMethodEvent("中文候选", []))
+                if hint.property("visible") or not editor.property("inputMethodComposing"):
+                    raise RuntimeError("Empty hint overlaps input-method preedit")
+                QGuiApplication.sendEvent(editor, QInputMethodEvent("", []))
+                if not hint.property("visible"):
+                    raise RuntimeError("Empty hint did not return after preedit cancellation")
+                input_checks.append({"editor": editor_name, "preedit": True})
+            report["input_checks"] = input_checks
+            report["font"] = {"family": QFontInfo(base_font).family(), "pixels": base_font.pixelSize()}
+            report["storage"] = {"history": controller.historyPath, "draft": controller.temporaryPath}
+            portable_root = Path(sys.executable).resolve().parent
+            if (portable_root / "portable.flag").is_file() and any(
+                not Path(path).is_relative_to(portable_root) for path in report["storage"].values()
+            ):
+                raise RuntimeError("Portable storage does not follow executable location")
             completion_cases = []
             for card_name, editor_name in (
                 ("configurationEditor", "configurationTextArea"),

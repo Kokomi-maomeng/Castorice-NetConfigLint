@@ -29,7 +29,6 @@ Item {
     property string pendingDropKey: ""
     function openFileDialog() { openDialog.open() }
     function openExportDialog() { exportOptions.open() }
-    function openTemporaryExportDialog() { temporaryFileDialog.open() }
     function openCommandQuery() {
         var card = focusedEditorCard && focusedEditorCard.visible ? focusedEditorCard : configEditor
         card.openCommandQuery()
@@ -410,14 +409,6 @@ Item {
         nameFilters: [i18n.catalog["file.config_filter"], i18n.catalog["file.all_filter"]]
         onAccepted: root.controller.saveSourceFile(String(selectedFile))
         onRejected: root.controller.resolveUnsaved("cancel")
-    }
-    FileDialog {
-        id: temporaryFileDialog
-        objectName: "temporaryFileDialog"
-        title: i18n.catalog["temporary.export"]
-        fileMode: FileDialog.SaveFile
-        defaultSuffix: "txt"
-        onAccepted: root.controller.exportTemporaryFile(String(selectedFile))
     }
     readonly property var focusedSaveTarget: {
         var item = root.Window.window ? root.Window.window.activeFocusItem : null

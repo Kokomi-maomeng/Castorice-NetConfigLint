@@ -75,12 +75,11 @@ def test_unsaved_scratch_and_source_are_separate(tmp_path: Path, qapp: object) -
     controller.updateTemporaryText("SCRATCH\n")
     controller.saveTemporaryText("SCRATCH\n")
     assert controller.sourceDirty and not controller.temporaryDirty
+    requests = []
+    controller.unsavedRequested.connect(lambda: requests.append("prompt"))
     controller.requestAction("scratch", "")
-    controller.resolveUnsaved("cancel")
-    assert controller.sourceText == "sysname SOURCE\n"
-    controller.requestAction("scratch", "")
-    controller.resolveUnsaved("discard")
-    assert controller.sourceText == "SCRATCH\n"
+    assert controller.sourceText == "sysname SOURCE\n" and not requests
+    assert controller.metaObject().indexOfMethod("exportTemporaryFile(QString)") == -1
     controller.close()
 
 
@@ -294,15 +293,19 @@ def test_toolbar_and_pending_warning_are_accessible(tmp_path: Path, qapp: object
                 float(control.property("x")) + float(control.property("width"))
                 <= float(control.parent().property("width")) + 1
             )
-        QMetaObject.invokeMethod(window.findChild(QObject, "toolbarMoreButton"), "clicked")
-        QTest.qWait(200)
+        more = window.findChild(QObject, "toolbarMoreButton")
+        assert more.property("visible") == (width < 1000)
+        if width < 1000:
+            QMetaObject.invokeMethod(more, "clicked")
+            QTest.qWait(200)
         for full, compact in (
             ("modeSelectionField", "compactModeButton"),
             ("vendorSelectionField", "compactVendorButton"),
             ("completionButton", "compactCompletionButton"),
         ):
             assert window.findChild(QObject, full).property("visible") == (width >= 1000)
-            assert window.findChild(QObject, compact).property("visible") == (width < 1000)
+            if width < 1000:
+                assert window.findChild(QObject, compact).property("visible")
         assert window.findChild(QObject, "pendingLinesButton") is not None
         assert not any("ReferenceError" in message or "TypeError" in message for message in messages), (
             messages

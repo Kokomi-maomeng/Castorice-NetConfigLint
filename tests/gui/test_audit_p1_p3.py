@@ -98,11 +98,8 @@ def test_highlighter_uses_utf16_offsets(qapp: object, prefix: str) -> None:
 def test_actual_qt_fonts_supply_the_active_fallbacks(qapp: object) -> None:
     load_fonts()
     available = set(QFontDatabase.families())
-    for mono in [True, False]:
-        font = make_font(14, mono=mono)
+    for size in (13, 15, 17, 22, 34):
+        font = make_font(size)
         assert font.families()
-        assert (
-            set(font.families()) <= available
-            or font.families() == QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).families()
-        )
+        assert set(font.families()) <= available
     assert "Noto Sans SC" in make_font(14).families()

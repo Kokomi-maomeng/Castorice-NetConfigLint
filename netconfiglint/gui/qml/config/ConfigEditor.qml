@@ -35,7 +35,7 @@ AppCard {
     signal saveRequested(string value)
     signal searchOpenRequested()
     property int currentLine: 1
-    property int editorFontSize: Typography.monospace.pixelSize
+    property int editorFontSize: Typography.code.pixelSize
     property bool zoomModified: false
     property var completionResult: ({ items: [], arguments: [] })
     property bool applyingCompletion: false
@@ -187,7 +187,7 @@ AppCard {
     signal dragFinished(real sceneX)
     signal stepRequested(int direction)
     padding: 0
-    function resetZoom() { editorFontSize = Typography.monospace.pixelSize; zoomModified = false }
+    function resetZoom() { editorFontSize = Typography.code.pixelSize; zoomModified = false }
     function zoom(delta) { editorFontSize = Math.max(9, Math.min(40, editorFontSize + delta)); zoomModified = true }
     function selectedWhitespaceRanges() {
         var start = Math.max(editor.selectionStart, selectionWindowStart)
@@ -409,7 +409,7 @@ AppCard {
                         x: editor.leftPadding
                         y: editor.topPadding
                         width: Math.max(0, editor.width - editor.leftPadding - editor.rightPadding)
-                        visible: editor.length === 0 && !editor.pagedPreview
+                        visible: editor.length === 0 && !editor.pagedPreview && !editor.inputMethodComposing && editor.preeditText.length === 0
                         text: root.emptyHint
                         textFormat: Text.PlainText
                         color: Colors.textSecondary
@@ -701,7 +701,7 @@ AppCard {
                     onClicked: root.acceptCompletion(index)
                     contentItem: Column {
                         spacing: 3
-                        Label { width: parent.width; text: modelData.text + "    " + modelData.vendors.join(" / "); textFormat: Text.PlainText; font: fontPalette.editorFont(14); color: Colors.textPrimary; elide: Text.ElideRight }
+                        Label { width: parent.width; text: modelData.text + "    " + modelData.vendors.join(" / "); textFormat: Text.PlainText; font: Typography.code; color: Colors.textPrimary; elide: Text.ElideRight }
                         Label { width: parent.width; text: modelData.syntax; textFormat: Text.PlainText; font: Typography.caption; color: Colors.textSecondary; elide: Text.ElideRight }
                     }
                 }
@@ -781,7 +781,7 @@ AppCard {
                         id: argumentRow
                         width: parent.width
                         spacing: 6
-                        SelectableText { width: parent.width; text: (modelData.aliases || [modelData.token]).join(" / "); font: fontPalette.editorFont(14); color: Colors.textPrimary; wrapMode: TextEdit.Wrap }
+                        SelectableText { width: parent.width; text: (modelData.aliases || [modelData.token]).join(" / "); font: Typography.code; color: Colors.textPrimary; wrapMode: TextEdit.Wrap }
                         SelectableText { width: parent.width; text: root.argumentDescription(modelData); color: Colors.textSecondary; wrapMode: TextEdit.Wrap }
                         AppButton { width: parent.width; text: i18n.catalog["completion.details"] + " (" + (modelData.syntaxes || []).length + ")"; onClicked: root.showArgumentDetail(modelData) }
                     }

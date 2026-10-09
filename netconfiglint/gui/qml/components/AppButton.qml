@@ -9,9 +9,9 @@ Button {
     implicitWidth: Math.max(64, contentItem.implicitWidth + leftPadding + rightPadding)
     topInset: 0
     bottomInset: 0
-    leftPadding: Spacing.md
-    rightPadding: Spacing.md
-    font: Typography.label
+    leftPadding: Spacing.sm
+    rightPadding: Spacing.sm
+    font: Typography.body
     hoverEnabled: true
     opacity: enabled ? 1 : 0.38
 

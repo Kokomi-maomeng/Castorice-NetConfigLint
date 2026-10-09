@@ -908,7 +908,6 @@ class AnalysisController(QObject):
             "history",
             "clear",
             "close",
-            "scratch",
         }:
             return
         if action == "history":
@@ -970,9 +969,6 @@ class AnalysisController(QObject):
             self.openHistory(argument)
         elif action == "clear":
             self.clear()
-        elif action == "scratch":
-            self.clear()
-            self._set_source_text(self._temporary_text)
         elif action == "close":
             self.closeApproved.emit()
 
@@ -1076,17 +1072,6 @@ class AnalysisController(QObject):
         if self._pending_save_scopes and self._pending_save_scopes[0] == "configuration":
             self._pending_save_scopes.pop(0)
             self._save_next_pending()
-        return True
-
-    @Slot(str, result=bool)
-    def exportTemporaryFile(self, value: str) -> bool:
-        path = Path(QUrl(value).toLocalFile() if value.startswith("file:") else value)
-        try:
-            path.write_text(self._temporary_text, encoding="utf-8", newline="")
-        except OSError:
-            self.toastRequested.emit("file.save_error")
-            return False
-        self.toastRequested.emit("file.saved")
         return True
 
     historyRetention = Property(str, lambda self: self._history_store.retention, notify=historyEnabledChanged)

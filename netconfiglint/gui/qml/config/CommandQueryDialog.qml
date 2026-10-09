@@ -123,7 +123,7 @@ AppDialog {
                         width: parent.width
                         text: modelData.text || (modelData.aliases || [modelData.token]).join(" / ")
                         textFormat: Text.PlainText
-                        font: fontPalette.editorFont(14)
+                        font: Typography.code
                         color: Colors.textPrimary
                         elide: Text.ElideRight
                     }
