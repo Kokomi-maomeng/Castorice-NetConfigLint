@@ -210,6 +210,7 @@
   "file.unsaved_body": "The source or scratch editor has unsaved changes. Save and continue, discard and continue, or cancel to keep editing. A failed save will not replace the source or close the app.",
   "file.discard": "Discard changes",
   "view.context": "Starting view",
+  "view.context_configured": "Starting view: set",
   "view.system": "Unspecified",
   "view.interface": "Interface",
   "view.help": "Views in the source are detected automatically. Supply the original view only when its header is missing from a snippet; leaving it blank preserves uncertainty.",

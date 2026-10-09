@@ -382,6 +382,23 @@ def test_portable_storage_follows_each_executable_location(
             controller.close()
 
 
+def test_long_starting_view_keeps_toolbar_bounded_and_full_value_editable(desktop: tuple) -> None:
+    window, engine, controller = desktop
+    controller.initialView = "interface " + "SYNTHETIC-LONG-NAME" * 7
+    for language in ("zh_CN", "en"):
+        engine.rootContext().contextProperty("i18n").language = language
+        window.setWidth(640)
+        QTest.qWait(100)
+        button = find(window, "initialViewField")
+        assert button.width() <= button.parentItem().width()
+        assert button.x() + button.width() <= button.parentItem().width() + 1
+        assert controller.initialView not in button.property("text")
+        click(window, button)
+        assert find(window, "contextInput").property("text") == controller.initialView
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        wait_for(lambda: not find(window, "contextDialog").property("visible"))
+
+
 def test_compact_toolbar_keeps_file_actions_and_analysis_settings_reachable(desktop: tuple) -> None:
     window, engine, controller = desktop
     window.setWidth(640)

@@ -94,7 +94,7 @@ AppCard {
             objectName: "initialViewField"
             visible: root.controller.mode === "snippet"
             implicitHeight: 40
-            text: i18n.catalog["view.context"] + (root.controller.initialView ? ": " + root.controller.initialView : "")
+            text: i18n.catalog[root.controller.initialView ? "view.context_configured" : "view.context"]
             onClicked: contextDialog.open()
         }
         AppButton {

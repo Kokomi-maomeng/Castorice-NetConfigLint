@@ -210,6 +210,7 @@
   "file.unsaved_body": "正文或临时区有未保存修改。保存后继续、放弃修改后继续，或取消以保留当前内容。保存失败时不会覆盖或退出。",
   "file.discard": "放弃修改",
   "view.context": "起始视图",
+  "view.context_configured": "起始视图：已指定",
   "view.system": "未指定",
   "view.interface": "接口",
   "view.help": "正文中的视图会自动识别。仅当片段缺少视图行时填写原视图；留空则保留不确定结果。",
