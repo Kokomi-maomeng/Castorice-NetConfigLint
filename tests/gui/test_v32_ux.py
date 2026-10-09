@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPoint, Qt, QUrl
-from PySide6.QtGui import QFontInfo, QGuiApplication, QInputMethodEvent, QTextDocument
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QFontInfo, QGuiApplication, QInputMethodEvent, QTextDocument, QWheelEvent
 from PySide6.QtTest import QTest
 
 from netconfiglint.gui.app.main import configure_portable_storage, create_engine, dispose_engine
@@ -56,6 +56,15 @@ def capture(window: Any, name: str) -> None:
         assert window.grabWindow().save(str(path / (name + ".png")))
 
 
+def resize_window(window: Any, width: int, height: int) -> None:
+    if QGuiApplication.platformName() not in {"offscreen", "minimal"}:
+        available = window.screen().availableGeometry()
+        width = min(width, available.width())
+        height = min(height, available.height())
+    window.setWidth(width)
+    window.setHeight(height)
+
+
 @pytest.fixture
 def desktop(qapp: Any, tmp_path: Path):
     controller = AnalysisController(
@@ -66,8 +75,7 @@ def desktop(qapp: Any, tmp_path: Path):
     engine = create_engine(controller, warnings)
     assert engine.rootObjects(), warnings
     window = engine.rootObjects()[0]
-    window.setWidth(1440)
-    window.setHeight(900)
+    resize_window(window, 1440, 900)
     window.show()
     window.raise_()
     window.requestActivate()
@@ -140,8 +148,7 @@ def test_empty_identity_never_opens_blank_hover_overlay(desktop: tuple, tmp_path
 @pytest.mark.parametrize("width,language", [(1440, "zh_CN"), (640, "en")])
 def test_help_is_opt_in_and_does_not_change_configuration(desktop: tuple, width: int, language: str) -> None:
     window, engine, controller = desktop
-    window.setWidth(width)
-    window.setHeight(500 if width == 640 else 900)
+    resize_window(window, width, 500 if width == 640 else 900)
     translator = engine.rootContext().contextProperty("i18n")
     translator.language = language
     controller.sourceText = "sysname SYNTHETIC\n"
@@ -422,6 +429,31 @@ def test_storage_locations_are_directly_visible_in_help(desktop: tuple) -> None:
     text = paths.property("text")
     assert controller.temporaryPath in text and controller.historyPath in text
     capture(window, "help-storage-zh")
+    scroll = paths.parentItem()
+    while scroll is not None and scroll.metaObject().indexOfProperty("contentY") < 0:
+        scroll = scroll.parentItem()
+    assert scroll is not None
+    point = paths.mapToScene(QPointF(20, 10))
+    event = QWheelEvent(
+        point,
+        QPointF(window.mapToGlobal(point.toPoint())),
+        QPoint(),
+        QPoint(0, -720),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QGuiApplication.sendEvent(window, event)
+    QTest.qWait(250)
+    assert (
+        paths.mapToScene(QPointF(0, paths.height())).y()
+        <= scroll.mapToScene(QPointF(0, scroll.height())).y() + 1
+    )
+    QMetaObject.invokeMethod(paths, "selectAll")
+    QMetaObject.invokeMethod(paths, "copy")
+    assert QGuiApplication.clipboard().text() == text
+    capture(window, "help-storage-bottom-zh")
     assert window.findChild(QObject, "storageLocationsDialog") is None
     assert window.findChild(QObject, "storageInfoButton") is None
     assert find(window, "quickHelpDialog").property("visible")
