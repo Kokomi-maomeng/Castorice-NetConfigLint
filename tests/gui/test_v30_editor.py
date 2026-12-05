@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -146,7 +147,11 @@ def test_backtab_navigates_without_completing_and_ctrl_tab_leaves_editor(desktop
     assert editor.property("text") == "sysnam"
     assert not editor.property("activeFocus")
     editor.forceActiveFocus()
-    QTest.keyClick(window, Qt.Key.Key_Tab, Qt.KeyboardModifier.ControlModifier)
+    # The help lists physical Control+Tab, including on macOS.
+    modifier = (
+        Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+    )
+    QTest.keyClick(window, Qt.Key.Key_Tab, modifier)
     assert editor.property("text") == "sysnam"
     assert not editor.property("activeFocus")
 
