@@ -55,6 +55,9 @@ def test_keeps_transitive_and_dynamic_dependencies_only(
     assert (distribution / "p/quickplugin.dll").read_bytes() == b"synthetic PE placeholder"
     assert result["relocated_qml_plugins"] == ["p/quickplugin.dll"]
     assert (distribution / "PySide6/qt-plugins/platforms/qwindows.dll").is_file()
+    repeated = dlls.resolve(distribution, wheel)
+    assert repeated["removed_count"] == 0
+    assert (distribution / "p/quickplugin.dll").is_file()
 
 
 def test_unresolved_graph_does_not_prune(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

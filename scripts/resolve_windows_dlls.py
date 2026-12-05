@@ -18,9 +18,8 @@ _API_SET_PREFIXES = ("api-ms-win-", "ext-ms-")
 _DYNAMIC_HELPERS = {"opengl32sw.dll", "d3dcompiler_47.dll"}
 
 
-def relocate_qml_plugins(distribution: Path, qml_root: Path) -> list[str]:
+def relocate_qml_plugins(qml_root: Path, target_directory: Path) -> list[str]:
     """Flatten the retained QML DLLs without modifying upstream files' contents."""
-    target_directory = distribution / WINDOWS_QML_PLUGIN_DIRECTORY
     plugins = sorted(qml_root.rglob("*.dll"))
     if not plugins:
         return []
@@ -32,7 +31,7 @@ def relocate_qml_plugins(distribution: Path, qml_root: Path) -> list[str]:
     for plugin in plugins:
         target = target_directory / plugin.name
         plugin.rename(target)
-        relocated.append(target.relative_to(distribution).as_posix())
+        relocated.append(target.relative_to(target_directory.parent).as_posix())
     return relocated
 
 
@@ -82,6 +81,7 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
     system_dlls = _index_dlls((system_root,), (".dll", ".drv", ".cpl"))
     bundled = _index_dlls((distribution,))
     qml_root = distribution / "PySide6" / "qml"
+    qml_plugins = distribution / WINDOWS_QML_PLUGIN_DIRECTORY
     queue = deque(
         path
         for path in files
@@ -91,6 +91,7 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
             path.suffix.lower() == ".dll"
             and (
                 path.is_relative_to(qml_root)
+                or path.is_relative_to(qml_plugins)
                 or path.is_relative_to(distribution / "PySide6" / "qt-plugins")
                 or path.name.lower() in _DYNAMIC_HELPERS
             )
@@ -144,7 +145,7 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
                 path.unlink()
                 removed.append(str(path.relative_to(distribution)))
         # Resolve the original QML roots before moving them and recording the SBOM.
-        relocated = relocate_qml_plugins(distribution, qml_root)
+        relocated = relocate_qml_plugins(qml_root, qml_plugins)
 
     return {
         "copied_count": len(copied),
