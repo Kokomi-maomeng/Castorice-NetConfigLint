@@ -122,6 +122,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/build_portable.ps1
+      - name: Start the Windows portable ZIP from a deep Unicode path
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = python -c 'from netconfiglint import __version__; print(__version__)'
+          ./scripts/verify_windows_portable.ps1 -Archive "release/NetConfigLint-$version-windows-x64-portable.zip" -Version $version -OutputRoot build/portable-path -ApplicationPathLength 195
       - name: Compile Unix standalone
         if: runner.os != 'Windows'
         run: python scripts/build_desktop.py
@@ -229,6 +235,7 @@ jobs:
           path: |
             build/desktop-native
             build/desktop-software
+            build/portable-path/acceptance.json
             dist/*.dist/SBOM.json
             build/deb/root/opt/netconfiglint/SBOM.json
             build/macos-pkg/root/Applications/NetConfigLint-SBOM.json

@@ -51,7 +51,9 @@ def test_keeps_transitive_and_dynamic_dependencies_only(
     assert (distribution / prefix / "qt6core.dll").is_file()
     assert (distribution / "PySide6/Qt6Gui.dll").is_file()
     assert (distribution / "opengl32sw.dll").is_file()
-    assert (distribution / "PySide6/qml/QtQuick/quickplugin.dll").is_file()
+    assert not (distribution / "PySide6/qml/QtQuick/quickplugin.dll").exists()
+    assert (distribution / "p/quickplugin.dll").read_bytes() == b"synthetic PE placeholder"
+    assert result["relocated_qml_plugins"] == ["p/quickplugin.dll"]
     assert (distribution / "PySide6/qt-plugins/platforms/qwindows.dll").is_file()
 
 

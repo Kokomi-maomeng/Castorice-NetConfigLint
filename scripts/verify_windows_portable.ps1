@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Archive,
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$OutputRoot,
-    [string]$ExpectedSha256 = ''
+    [string]$ExpectedSha256 = '',
+    [int]$ApplicationPathLength = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,12 +15,17 @@ New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 $outputPath = (Resolve-Path -LiteralPath $OutputRoot).Path
 $unicodeName = -join ([char[]]@(0x89e3, 0x538b, 0x9a8c, 0x6536))
 $extractPath = Join-Path $outputPath ($unicodeName + ' 空格-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $extractPath | Out-Null
 
 # Verify archive entry paths before extraction, including the absolute resolved target.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($archivePath)
 try {
+    if ($ApplicationPathLength) {
+        $appFolder = "NetConfigLint-$Version-windows-x64-portable"
+        $room = $ApplicationPathLength - $extractPath.Length - $appFolder.Length - 1
+        if ($room -lt 0) { throw 'OutputRoot is too long for the requested application path length.' }
+        $extractPath += 'x' * $room
+    }
     foreach ($entry in $zip.Entries) {
         $target = [IO.Path]::GetFullPath((Join-Path $extractPath $entry.FullName))
         if (-not $target.StartsWith($extractPath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -28,11 +34,21 @@ try {
     }
 }
 finally { $zip.Dispose() }
-Expand-Archive -LiteralPath $archivePath -DestinationPath $extractPath
+# Windows PowerShell's ZIP cmdlet can reject long paths to license files before
+# the executable is tested. Python's ZIP extraction supports those paths.
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$python = Join-Path $projectRoot '.venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $python)) { $python = (Get-Command python -ErrorAction Stop).Source }
+New-Item -ItemType Directory -Path $extractPath | Out-Null
+& $python -X utf8 -m zipfile -e $archivePath $extractPath
+if ($LASTEXITCODE -ne 0) { throw 'Could not extract the portable archive.' }
 $executables = @(Get-ChildItem -LiteralPath $extractPath -Recurse -File -Filter NetConfigLint.exe)
 if ($executables.Count -ne 1) { throw 'Expected exactly one NetConfigLint.exe.' }
 $exe = $executables[0].FullName
 $appRoot = $executables[0].DirectoryName
+if ($ApplicationPathLength -and $appRoot.Length -ne $ApplicationPathLength) {
+    throw 'Portable archive did not extract to the requested application path length.'
+}
 $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
 $requestedVersion = [version]$Version
 $expectedVersion = [version]::new($requestedVersion.Major, $requestedVersion.Minor, [Math]::Max(0, $requestedVersion.Build), [Math]::Max(0, $requestedVersion.Revision))
@@ -97,9 +113,6 @@ foreach ($backend in @('native', 'software')) {
     }
 }
 
-$projectRoot = Split-Path -Parent $PSScriptRoot
-$python = Join-Path $projectRoot '.venv\Scripts\python.exe'
-if (-not (Test-Path -LiteralPath $python)) { $python = (Get-Command python -ErrorAction Stop).Source }
 $standardUser = @()
 foreach ($backend in @('native', 'software')) {
     $standardOutput = Join-Path $outputPath ('standard-user-' + $backend)
@@ -144,6 +157,7 @@ try {
         Smokes = $smokes; Responsive = $true; WindowCreated = $true; ConsoleChildren = 0
         StandardUser = $standardUser
         HistoryCreated = $historyCreated; SystemOnlyPath = $true; UnicodeAndSpacePath = $true; ExitConfirmed = $true
+        ApplicationPathLength = $appRoot.Length
     }
     $result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $outputPath 'acceptance.json') -Encoding UTF8
     $result | ConvertTo-Json -Depth 6

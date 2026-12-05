@@ -12,8 +12,28 @@ from pathlib import Path
 
 import pefile
 
+from netconfiglint.gui.app.plugin_layout import WINDOWS_QML_PLUGIN_DIRECTORY
+
 _API_SET_PREFIXES = ("api-ms-win-", "ext-ms-")
 _DYNAMIC_HELPERS = {"opengl32sw.dll", "d3dcompiler_47.dll"}
+
+
+def relocate_qml_plugins(distribution: Path, qml_root: Path) -> list[str]:
+    """Flatten the retained QML DLLs without modifying upstream files' contents."""
+    target_directory = distribution / WINDOWS_QML_PLUGIN_DIRECTORY
+    plugins = sorted(qml_root.rglob("*.dll"))
+    if not plugins:
+        return []
+    names = {path.name.casefold() for path in plugins}
+    if len(names) != len(plugins) or target_directory.exists():
+        raise ValueError("Conflicting names in the Windows QML plugin layout")
+    target_directory.mkdir()
+    relocated = []
+    for plugin in plugins:
+        target = target_directory / plugin.name
+        plugin.rename(target)
+        relocated.append(target.relative_to(distribution).as_posix())
+    return relocated
 
 
 def imports_for(path: Path) -> set[str]:
@@ -61,6 +81,7 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
     system_root = Path(os.environ.get("SYSTEMROOT", "C:/Windows")) / "System32"
     system_dlls = _index_dlls((system_root,), (".dll", ".drv", ".cpl"))
     bundled = _index_dlls((distribution,))
+    qml_root = distribution / "PySide6" / "qml"
     queue = deque(
         path
         for path in files
@@ -69,7 +90,7 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
         or (
             path.suffix.lower() == ".dll"
             and (
-                path.is_relative_to(distribution / "PySide6" / "qml")
+                path.is_relative_to(qml_root)
                 or path.is_relative_to(distribution / "PySide6" / "qt-plugins")
                 or path.name.lower() in _DYNAMIC_HELPERS
             )
@@ -116,11 +137,14 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
     # must not make them roots of the dependency graph. Fail without pruning if
     # the graph is incomplete, and only remove files inside the validated tree.
     removed: list[str] = []
+    relocated: list[str] = []
     if not unresolved:
         for path in files:
             if path.suffix.lower() == ".dll" and path.resolve() not in visited:
                 path.unlink()
                 removed.append(str(path.relative_to(distribution)))
+        # Resolve the original QML roots before moving them and recording the SBOM.
+        relocated = relocate_qml_plugins(distribution, qml_root)
 
     return {
         "copied_count": len(copied),
@@ -128,6 +152,7 @@ def resolve(distribution: Path, site_packages: Path) -> dict[str, object]:
         "unresolved_non_system": sorted(unresolved),
         "removed_count": len(removed),
         "removed": sorted(removed),
+        "relocated_qml_plugins": sorted(relocated),
     }
 
 
