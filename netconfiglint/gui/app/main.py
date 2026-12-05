@@ -51,9 +51,7 @@ def create_engine(
     if sys.platform == "win32" and "__compiled__" in globals():
         # The Windows package keeps its QML DLLs beside the executable so
         # Qt's DLL loader can reach them from longer installation paths.
-        engine.addPluginPath(
-            str(Path(QCoreApplication.applicationDirPath()) / WINDOWS_QML_PLUGIN_DIRECTORY)
-        )
+        engine.addPluginPath(str(Path(QCoreApplication.applicationDirPath()) / WINDOWS_QML_PLUGIN_DIRECTORY))
     if startup_warnings is not None:
         engine.warnings.connect(
             lambda warnings: startup_warnings.extend(str(w.description()) for w in warnings)
