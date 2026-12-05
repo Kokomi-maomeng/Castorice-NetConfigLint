@@ -178,10 +178,10 @@ also disclose network design; review exported files before sharing.
 Requirements: Python 3.12–3.13; PySide6 >=6.9,<6.12 is optional for CLI-only use.
 The release toolchain is pinned in `constraints/release.txt` (Python 3.13.15,
 Qt/PySide6 6.11.2, Nuitka 4.2). `scripts/check_build_environment.py` rejects drift.
-The quality matrix covers Python 3.12.10/3.13.15 across Windows/Linux/macOS and
-3.12.14 on Linux, with Qt 6.9.0/6.11.2. GitHub's 3.12.14 manifest contains no
-Windows/macOS artifacts. Native platform support is qualified only after the
-actual compiled desktop smoke gates pass; authored CI is not a passed test.
+The quality matrix covers Python 3.12.10/3.13.15 across Windows, Ubuntu 24.04
+and macOS, plus 3.12.14 on Ubuntu, with Qt 6.9.0/6.11.2. The Linux DEB build
+uses Ubuntu 24.04 to match the reviewed Python runtime archive. See the release
+checks for the compiled desktop smoke results.
 See the [v2.0 validation and platform boundaries](docs/v2.0-acceptance.md).
 
 ```powershell

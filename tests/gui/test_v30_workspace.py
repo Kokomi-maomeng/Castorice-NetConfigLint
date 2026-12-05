@@ -293,9 +293,13 @@ def test_toolbar_and_pending_warning_are_accessible(tmp_path: Path, qapp: object
                 float(control.property("x")) + float(control.property("width"))
                 <= float(control.parent().property("width")) + 1
             )
+        toolbar = window.findChild(QObject, "topConfigToolbar")
+        is_compact = toolbar.property("width") < toolbar.property("fullToolbarWidth")
+        if width == 640:
+            assert is_compact
         more = window.findChild(QObject, "toolbarMoreButton")
-        assert more.property("visible") == (width < 1000)
-        if width < 1000:
+        assert more.property("visible") == is_compact
+        if is_compact:
             QMetaObject.invokeMethod(more, "clicked")
             QTest.qWait(200)
         for full, compact in (
@@ -303,8 +307,8 @@ def test_toolbar_and_pending_warning_are_accessible(tmp_path: Path, qapp: object
             ("vendorSelectionField", "compactVendorButton"),
             ("completionButton", "compactCompletionButton"),
         ):
-            assert window.findChild(QObject, full).property("visible") == (width >= 1000)
-            if width < 1000:
+            assert window.findChild(QObject, full).property("visible") != is_compact
+            if is_compact:
                 assert window.findChild(QObject, compact).property("visible")
         assert window.findChild(QObject, "pendingLinesButton") is not None
         assert not any("ReferenceError" in message or "TypeError" in message for message in messages), (

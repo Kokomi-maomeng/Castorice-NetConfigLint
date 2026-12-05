@@ -7,7 +7,17 @@ import "../components"
 AppCard {
     id: root
     property var controller
-    readonly property bool compact: root.Window.width < 1000
+    readonly property bool hasStartingView: controller && controller.mode === "snippet"
+    readonly property bool compact: width < fullToolbarWidth
+    readonly property real fullToolbarWidth: {
+        var total = 0
+        for (var control of toolbarFlow.children) {
+            if (control === moreButton || (control === startingViewButton && !hasStartingView))
+                continue
+            total += (total > 0 ? toolbarFlow.spacing : 0) + control.width
+        }
+        return total
+    }
     signal openRequested()
     signal exportRequested()
     signal commandQueryRequested()
@@ -91,8 +101,9 @@ AppCard {
             onClicked: completionDialog.open()
         }
         AppButton {
+            id: startingViewButton
             objectName: "initialViewField"
-            visible: root.controller.mode === "snippet"
+            visible: root.hasStartingView
             implicitHeight: 40
             text: i18n.catalog[root.controller.initialView ? "view.context_configured" : "view.context"]
             onClicked: contextDialog.open()

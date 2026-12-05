@@ -29,12 +29,12 @@ def qualified_run() -> tuple[dict, dict, dict]:
     }
     names = [
         f"{system} / Python {python} / Qt {qt}"
-        for system in ("windows-latest", "ubuntu-latest", "macos-latest")
+        for system in ("windows-latest", "ubuntu-24.04", "macos-latest")
         for python in ("3.12.10", "3.13.15")
         for qt in ("6.9.0", "6.11.2")
     ]
-    names += [f"ubuntu-latest / Python 3.12.14 / Qt {qt}" for qt in ("6.9.0", "6.11.2")]
-    names += [f"Actual build and desktop smoke / {system}" for system in ("windows-latest", "ubuntu-latest")]
+    names += [f"ubuntu-24.04 / Python 3.12.14 / Qt {qt}" for qt in ("6.9.0", "6.11.2")]
+    names += [f"Actual build and desktop smoke / {system}" for system in ("windows-latest", "ubuntu-24.04")]
     names += ["Static and dependency security gates"]
     jobs = {"jobs": [{"name": name, "status": "completed", "conclusion": "success"} for name in names]}
     artifacts = {
@@ -56,10 +56,10 @@ def test_complete_ci_from_codex_branch_can_qualify_without_rebuilding() -> None:
     run, jobs, artifacts = qualified_run()
     result = verify_run(run, [jobs], [artifacts])
     assert result["passed"] and result["jobs"] == 17
-    assert result["artifacts"] == ["compiled-desktop-ubuntu-latest", "compiled-desktop-windows-latest"]
+    assert result["artifacts"] == ["compiled-desktop-ubuntu-24.04", "compiled-desktop-windows-latest"]
 
 
-@pytest.mark.parametrize("platform", ["windows-latest", "ubuntu-latest", "macos-latest"])
+@pytest.mark.parametrize("platform", ["windows-latest", "ubuntu-24.04", "macos-latest"])
 def test_single_desktop_dispatch_cannot_qualify_the_two_platform_release(platform: str) -> None:
     run, jobs, _ = qualified_run()
     jobs["jobs"] = [
@@ -89,10 +89,10 @@ def test_workflow_default_builds_two_platforms_and_retains_explicit_macos_dispat
     root = Path(__file__).parents[2]
     workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     quality, desktop = workflow.split("  desktop-build:", 1)
-    assert "os: [windows-latest, ubuntu-latest, macos-latest]" in quality
+    assert "os: [windows-latest, ubuntu-24.04, macos-latest]" in quality
     matrix = next(line for line in desktop.splitlines() if "os: ${{ fromJSON(" in line)
     selected_platforms = re.findall(r"'\[([^']+)\]'", matrix)
-    assert json.loads("[" + selected_platforms[-1] + "]") == ["windows-latest", "ubuntu-latest"]
+    assert json.loads("[" + selected_platforms[-1] + "]") == ["windows-latest", "ubuntu-24.04"]
     macos = re.search(r"inputs.scope == 'macos-desktop' && '(\[[^']+\])'", matrix)
     assert macos is not None and json.loads(macos.group(1)) == ["macos-latest"]
     assert "options: [all, linux-desktop, windows-desktop, macos-desktop]" in workflow

@@ -38,8 +38,11 @@ def gui(qapp: object) -> Iterator[tuple[QQuickWindow, AnalysisController, object
     dispose_engine(qapp, engine, controller)
 
 
-def test_integrated_title_bar_and_about_horizontal_scrollbar(gui: tuple) -> None:
-    window, _controller, _engine = gui
+@pytest.mark.parametrize("language", ["en", "zh_CN"])
+def test_integrated_title_bar_and_about_horizontal_scrollbar(gui: tuple, language: str) -> None:
+    window, _controller, engine = gui
+    engine.rootContext().contextProperty("i18n").language = language
+    QTest.qWait(100)
     title_bar = find(window, "appTitleBar")
     assert title_bar.isVisible() and title_bar.width() == window.width()
     assert title_bar.height() == 52

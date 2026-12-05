@@ -344,7 +344,6 @@ def test_random_words_never_receive_command_colors(qapp: Any, dark: bool) -> Non
 
 def test_starting_view_is_optional_and_settings_menu_has_only_three_rows(desktop: tuple) -> None:
     window, _engine, controller = desktop
-    assert not find(window, "toolbarMoreButton").property("visible")
     assert controller.initialView == ""
     click(window, find(window, "initialViewField"))
     assert find(window, "contextDialog").property("visible")

@@ -27,15 +27,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # Ubuntu 24.04 provides the pinned Python 3.12.10 runner build.
+        os: [windows-latest, ubuntu-24.04, macos-latest]
         python: ["3.12.10", "3.13.15"]
         qt: ["6.9.0", "6.11.2"]
         include:
           # 3.12.14 has no Win/mac binaries in actions/python-versions.
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             python: "3.12.14"
             qt: "6.9.0"
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             python: "3.12.14"
             qt: "6.11.2"
     env:
@@ -65,15 +66,15 @@ jobs:
         if: matrix.qt == '6.11.2'
         run: mypy netconfiglint
       - name: Test suite
-        if: matrix.os != 'ubuntu-latest' || matrix.python != '3.13.15' || matrix.qt != '6.11.2'
+        if: matrix.os != 'ubuntu-24.04' || matrix.python != '3.13.15' || matrix.qt != '6.11.2'
         # Keep every functional test in the platform matrix. The unchanged
         # wall-clock performance budget runs once in the release environment below.
         run: python -m pytest --ignore=tests/performance
       - name: Coverage gate
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13.15' && matrix.qt == '6.11.2'
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13.15' && matrix.qt == '6.11.2'
         run: python -m pytest --ignore=tests/performance --cov=netconfiglint --cov-report=term --cov-fail-under=90
       - name: Performance gate outside coverage instrumentation
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13.15' && matrix.qt == '6.11.2'
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13.15' && matrix.qt == '6.11.2'
         run: python -m pytest tests/performance
       - run: python -m netconfiglint.gui.app.main --smoke-test build/offscreen-smoke
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -89,7 +90,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.scope == 'linux-desktop' && '["ubuntu-latest"]' || github.event_name == 'workflow_dispatch' && inputs.scope == 'windows-desktop' && '["windows-latest"]' || github.event_name == 'workflow_dispatch' && inputs.scope == 'macos-desktop' && '["macos-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
+        # Match the reviewed Ubuntu 24.04 Python archive used by the payload audit.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.scope == 'linux-desktop' && '["ubuntu-24.04"]' || github.event_name == 'workflow_dispatch' && inputs.scope == 'windows-desktop' && '["windows-latest"]' || github.event_name == 'workflow_dispatch' && inputs.scope == 'macos-desktop' && '["macos-latest"]' || '["windows-latest", "ubuntu-24.04"]') }}
     env:
       PYTHONUTF8: "1"
       QT_QUICK_CONTROLS_STYLE: Material

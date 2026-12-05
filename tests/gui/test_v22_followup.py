@@ -177,29 +177,28 @@ def test_compact_cards_and_navigation_interactions(tmp_path: Path, qapp: object)
     assert _find(window, "temporarySaveButton").y() == 12
     scratch_path = tmp_path / "temporary" / "editor.txt"
     scratch_editor = _find(window, "temporaryTextArea")
-    # The responsive layout can stack these cards on a small CI screen. Scroll
-    # the real workspace before clicking, as a user would do in that layout.
+    # Editor focus can scroll the stacked workspace. Reveal each click target
+    # in the actual viewport before clicking it.
     scroll = _find(window, "workspaceScrollView")
     flickable = scroll.property("contentItem")
     assert isinstance(flickable, QQuickItem)
-    if _find(window, "configCheckPage").property("narrow"):
-        # Panel y is relative to SplitView. Include the workspace preamble and
-        # wait for the real viewport position before sending a mouse click.
-        for _ in range(100):
-            point = scratch_editor.mapToScene(QPointF(80, 100)).toPoint()
-            save_button = _find(window, "temporarySaveButton")
-            save_point = save_button.mapToItem(flickable, QPointF(0, 0))
-            if 0 <= point.y() < window.height() and 0 <= save_point.y() < flickable.height():
+
+    def click_in_view(item: QQuickItem, offset: QPointF) -> None:
+        for _ in range(20):
+            if 4 <= item.mapToItem(flickable, offset).y() <= flickable.height() - 4:
                 break
-            target = _find(window, "temporaryEditor").mapToItem(flickable, QPointF(0, 0))
-            flickable.setProperty("contentY", flickable.property("contentY") + target.y() - 8)
-            QTest.qWait(10)
-    point = scratch_editor.mapToScene(QPointF(80, 100)).toPoint()
-    assert 0 <= point.y() < window.height()
-    QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=point)
+            bottom = max(0.0, flickable.property("contentHeight") - flickable.height())
+            delta = item.mapToItem(flickable, offset).y() - 24
+            flickable.setProperty("contentY", max(0.0, min(bottom, flickable.property("contentY") + delta)))
+            QTest.qWait(30)
+        assert 0 < item.mapToItem(flickable, offset).y() < flickable.height()
+        QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=item.mapToScene(offset).toPoint())
+
+    click_in_view(scratch_editor, QPointF(80, 60))
     QTest.keyClick(window, Qt.Key.Key_A)
     assert scratch_editor.property("text") == "a"
-    _click(window, "temporarySaveButton")
+    save_button = _find(window, "temporarySaveButton")
+    click_in_view(save_button, QPointF(save_button.width() / 2, save_button.height() / 2))
     assert scratch_path.read_text(encoding="utf-8") == "a"
 
     badges = [_find(window, f"severityFilter-{value}") for value in ("ERROR", "WARNING", "INFO", "UNKNOWN")]

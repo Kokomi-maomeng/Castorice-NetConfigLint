@@ -60,7 +60,7 @@ RESOURCE_SUFFIXES = {".qml", ".json", ".svg", ".ttf", ".png", ".ico"}
 SUPPORT_RESOURCE = "netconfiglint/vendors/support_matrix.json"
 DESKTOP_ARTIFACTS = {
     "windows": "compiled-desktop-windows-latest",
-    "linux": "compiled-desktop-ubuntu-latest",
+    "linux": "compiled-desktop-ubuntu-24.04",
 }
 PORTABLE_PLACEHOLDERS = {
     "history": (
@@ -333,13 +333,13 @@ def verify_ci_run(
         raise ValueError("Source run must be a successful complete CI run at the release tag commit")
     expected_jobs = {
         f"{system} / Python {python} / Qt {qt}"
-        for system in ("windows-latest", "ubuntu-latest", "macos-latest")
+        for system in ("windows-latest", "ubuntu-24.04", "macos-latest")
         for python in ("3.12.10", "3.13.15")
         for qt in ("6.9.0", "6.11.2")
     }
-    expected_jobs.update(f"ubuntu-latest / Python 3.12.14 / Qt {qt}" for qt in ("6.9.0", "6.11.2"))
+    expected_jobs.update(f"ubuntu-24.04 / Python 3.12.14 / Qt {qt}" for qt in ("6.9.0", "6.11.2"))
     expected_jobs.update(
-        f"Actual build and desktop smoke / {system}" for system in ("windows-latest", "ubuntu-latest")
+        f"Actual build and desktop smoke / {system}" for system in ("windows-latest", "ubuntu-24.04")
     )
     expected_jobs.add("Static and dependency security gates")
     actual_jobs = _api_items(jobs, "jobs")
