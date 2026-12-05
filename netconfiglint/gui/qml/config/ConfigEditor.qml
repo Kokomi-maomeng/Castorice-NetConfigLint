@@ -416,11 +416,11 @@ AppCard {
                         font: editor.font
                         wrapMode: Text.Wrap
                     }
-            WheelHandler {
-                target: null
-                acceptedModifiers: Qt.ControlModifier
-                onWheel: event => { if (event.angleDelta.y !== 0) root.zoom(event.angleDelta.y > 0 ? 1 : -1); event.accepted = true }
-            }
+                    WheelHandler {
+                        target: null
+                        acceptedModifiers: Qt.ControlModifier
+                        onWheel: event => { if (event.angleDelta.y !== 0) root.zoom(event.angleDelta.y > 0 ? 1 : -1); event.accepted = true }
+                    }
 
                     objectName: root.editorObjectName
                     width: Math.max(scrollView.availableWidth, implicitWidth)
@@ -805,8 +805,9 @@ AppCard {
             root.applyCompletionResult(value, root.completionRequestViewOnly, root.completionRequestAfterInsertion)
         }
     }
-    Shortcut { sequence: Qt.platform.os === "osx" ? "Meta+G" : "Ctrl+G"; enabled: root.visible && editor.activeFocus; onActivated: jumpDialog.open() }
-    Shortcut { sequences: [StandardKey.ZoomIn, Qt.platform.os === "osx" ? "Meta+=" : "Ctrl+="]; enabled: root.visible && editor.activeFocus; onActivated: root.zoom(1) }
+    // QKeySequence maps Ctrl to Command on macOS.
+    Shortcut { sequence: "Ctrl+G"; enabled: root.visible && editor.activeFocus; onActivated: jumpDialog.open() }
+    Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; enabled: root.visible && editor.activeFocus; onActivated: root.zoom(1) }
     Shortcut { sequences: [StandardKey.ZoomOut]; enabled: root.visible && editor.activeFocus; onActivated: root.zoom(-1) }
     Component.onCompleted: { syntaxHighlighter.attach(editor.textDocument); syntaxHighlighter.setDark(Theme.dark); refreshDiagnosticMarkers() }
     Connections { target: Theme; function onDarkChanged() { syntaxHighlighter.setDark(Theme.dark) } }

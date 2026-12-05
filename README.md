@@ -14,16 +14,19 @@ vendor-supported validation and lab testing.
 See the [v2.4 command and language scope](docs/v2.4-command-catalog-and-i18n.md), [v2.3 GUI acceptance notes](docs/v2.3-gui-acceptance.md), [v2.2 GUI acceptance notes](docs/v2.2-gui-acceptance.md), [v2.1 change scope](docs/v2.1-change-scope.md), [H3C coverage contract](docs/h3c-command-support.md),
 and [v2.0 acceptance report](docs/v2.0-acceptance.md) for earlier release evidence.
 
-## Desktop v3.2 (local test candidate)
+## Desktop v3.2
 
 The workspace keeps editing and analysis in view. Help collects the getting-started
-steps, shortcuts and scope notes. Command details show unique syntaxes and views;
-manual references are available through one optional Sources entry. Empty file
-identities no longer create blank hover overlays. Save and Save as stay together in
-the toolbar, alongside New configuration and Command lookup. Storage locations are
-under Help; the sample configuration and the internal support inventory window have
-been removed. See the [v3.2 interface record](docs/v3.2-interface.md).
-This candidate is for local user testing; it has not been published to GitHub.
+steps, shortcuts, scope notes, and current storage paths. Command details show unique
+syntaxes and views with manual references in one optional Sources entry. Save and
+Save as sit together in the toolbar, alongside New configuration and Command lookup.
+The editor and toolbar share the same font. Input hints hide during IME composition,
+and command highlighting recognizes catalogued command words. See the
+[v3.2 interface record](docs/v3.2-interface.md) for the complete change list.
+
+The [v3.2.0 release](https://github.com/Kokomi-maomeng/NetConfigLint/releases/tag/v3.2.0)
+provides a Windows x64 portable ZIP and MSI, plus a Debian amd64 DEB. Extract the
+entire Windows ZIP and double-click `NetConfigLint.exe` inside the extracted folder.
 
 ## Desktop v3.1
 
@@ -42,8 +45,8 @@ See the [37-item repair record](docs/v3.0-ux-repairs.md) and
 Configuration and the local draft track unsaved changes independently. Opening another
 source, restoring history, clearing configuration, and closing the
 window offer Save, Discard, or Cancel. Save / Save as writes the complete configuration.
-The local draft has its own Save draft and export actions and does not participate in
-analysis. File identity and modified state remain visible. Failed or cancelled file
+The local draft has its own Save action and does not participate in analysis. File
+identity and modified state remain visible. Failed or cancelled file
 operations preserve the current source.
 
 Large files use editable pages with original line numbers. Search scans the complete
