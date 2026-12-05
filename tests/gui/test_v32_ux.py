@@ -460,12 +460,16 @@ def test_storage_locations_are_directly_visible_in_help(desktop: tuple) -> None:
         Qt.ScrollPhase.NoScrollPhase,
         False,
     )
-    QGuiApplication.sendEvent(window, event)
-    QTest.qWait(250)
-    assert (
-        paths.mapToScene(QPointF(0, paths.height())).y()
-        <= scroll.mapToScene(QPointF(0, scroll.height())).y() + 1
-    )
+    bottom = max(0.0, scroll.property("contentHeight") - scroll.height())
+    start = scroll.property("contentY")
+    if start < bottom:
+        QGuiApplication.sendEvent(window, event)
+        wait_for(lambda: scroll.property("contentY") > start)
+        # A wheel event's distance varies across platforms. Scroll the remaining
+        # distance to test the bottom of the actual view.
+        scroll.setProperty("contentY", bottom)
+        QTest.qWait(50)
+    assert paths.mapToItem(scroll, QPointF(0, paths.height())).y() <= scroll.height() + 1
     QMetaObject.invokeMethod(paths, "selectAll")
     QMetaObject.invokeMethod(paths, "copy")
     assert QGuiApplication.clipboard().text() == text
@@ -490,6 +494,8 @@ def test_toolbar_query_defaults_to_source_and_handles_hidden_draft(desktop: tupl
     click(window, query_button)
     assert source_query.property("visible")
     assert not find(window, "temporaryTextAreaCommandQuery").property("visible")
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    wait_for(lambda: not source_query.property("visible"))
 
 
 def test_obsolete_sample_and_inventory_controls_are_absent(desktop: tuple) -> None:

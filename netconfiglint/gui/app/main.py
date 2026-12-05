@@ -77,10 +77,13 @@ def dispose_engine(
     """Destroy QML roots while their context objects are still alive."""
     for root in engine.rootObjects():
         root.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QCoreApplication.sendPostedEvents(root, QEvent.Type.DeferredDelete)
     engine.clearComponentCache()
-    engine.deleteLater()
+    # Flush popup and render cleanup while the engine and its context still live.
+    app.processEvents()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    engine.deleteLater()
+    QCoreApplication.sendPostedEvents(engine, QEvent.Type.DeferredDelete)
     controller.close()
     app.processEvents()
 
