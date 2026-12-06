@@ -127,9 +127,12 @@ def latest_assets(releases: list[dict[str, Any]]) -> dict[tuple[str, str, str], 
 def download_verified(asset: dict[str, Any], target: Path) -> None:
     """Never replace an existing file; partial downloads are removed on failure."""
     url = asset.get("url") or asset.get("browser_download_url")
+    historical = f"https://github.com/{HISTORICAL_RELEASE_REPOSITORY}/releases/download/"
+    current = f"https://github.com/{REPO}/releases/download/"
+    if isinstance(url, str) and url.startswith(historical):
+        url = current + url.removeprefix(historical)
     allowed_sources = (
-        f"https://github.com/{REPO}/releases/download/",
-        f"https://github.com/{HISTORICAL_RELEASE_REPOSITORY}/releases/download/",
+        current,
         "https://files.pythonhosted.org/packages/",
         "https://github.com/actions/python-versions/releases/download/",
     )
