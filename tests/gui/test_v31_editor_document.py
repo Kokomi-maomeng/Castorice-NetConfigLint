@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QMetaObject, QObject, Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 
 from netconfiglint.gui.app.main import create_engine, dispose_engine
 from netconfiglint.gui.controllers import AnalysisController
@@ -198,14 +198,18 @@ def test_ctrl_s_saves_focused_draft_search_target_and_respects_modal_query(deskt
     assert controller._temporary_path.read_text(encoding="utf-8") == "draft search saved"
     QMetaObject.invokeMethod(_find(window, "editorSearchOverlay"), "closeSearch")
     draft.setProperty("text", "draft query unsaved")
+    query = _find(window, "temporaryTextAreaCommandQuery")
+    opened = QSignalSpy(query.opened)
     QMetaObject.invokeMethod(_find(window, "temporaryEditor"), "openCommandQuery")
-    QTest.qWait(40)
+    assert opened.count() or opened.wait(3000)
     QTest.keyClick(window, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier)
     assert controller.temporaryDirty and controller.sourceDirty
     assert controller._temporary_path.read_text(encoding="utf-8") == "draft search saved"
-    QMetaObject.invokeMethod(_find(window, "temporaryTextAreaCommandQuery"), "close")
-    QTest.qWait(300)
+    closed = QSignalSpy(query.closed)
+    QMetaObject.invokeMethod(query, "close")
+    assert closed.count() or closed.wait(3000)
     source.forceActiveFocus()
+    assert window.activeFocusItem() == source
     QTest.keyClick(window, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier)
     assert (directory / "source.txt").read_text(encoding="utf-8") == "source edited"
     assert not controller.sourceDirty
