@@ -54,8 +54,13 @@ $arguments = @('-c', 'pysidedeploy.spec', '--force', "--extra-ignore-dirs=$ignor
 if ($DryRun) { $arguments += '--dry-run' }
 $specPath = Join-Path $projectRoot 'pysidedeploy.spec'
 $specSnapshot = [IO.File]::ReadAllText($specPath, [Text.Encoding]::UTF8)
+$version = & (Join-Path $PSScriptRoot 'get_project_version.ps1')
 try {
     $temporarySpec = $specSnapshot -replace '(?m)^python_path = .*$', ('python_path = ' + $python)
+    if ($temporarySpec -notmatch '(?m)^extra_args = ') { throw 'Nuitka arguments are missing from the build spec.' }
+    $temporarySpec = $temporarySpec -replace '(?m)^extra_args = ', (
+        "extra_args = --product-version=$version --file-version=$version "
+    )
     [IO.File]::WriteAllText($specPath, $temporarySpec, [Text.UTF8Encoding]::new($false))
     & $deploy @arguments
     $deployExitCode = $LASTEXITCODE
