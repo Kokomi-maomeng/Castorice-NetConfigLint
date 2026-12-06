@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = '3.2.1',
+    [string]$Version = '',
     [string]$CertificateThumbprint = '',
     [string]$PfxPath = '',
     [string]$WixBin = '',
@@ -9,6 +9,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
+if (-not $Version) {
+    $Version = & (Join-Path $PSScriptRoot 'get_project_version.ps1')
+}
 Set-Location -LiteralPath $projectRoot
 $python = if ($env:NETCONFIGLINT_BUILD_PYTHON) { $env:NETCONFIGLINT_BUILD_PYTHON } else { Join-Path $projectRoot '.venv\Scripts\python.exe' }
 if (-not (Test-Path -LiteralPath $python)) { $python = (Get-Command python -ErrorAction Stop).Source }

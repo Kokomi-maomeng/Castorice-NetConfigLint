@@ -9,6 +9,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 
@@ -17,10 +18,11 @@ def run(*args: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default="3.2.1")
-    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
+    version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", default=version)
+    args = parser.parse_args()
     app = root / "dist/NetConfigLint.app"
     plist = app / "Contents/Info.plist"
     if not plist.is_file():
