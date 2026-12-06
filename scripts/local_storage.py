@@ -23,7 +23,8 @@ from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = "archive/evidence-store/2026-10-06"
-REPO = "Kokomi-maomeng/NetConfigLint"
+REPO = "Kokomi-maomeng/Castorice-NetConfigLint"
+HISTORICAL_RELEASE_REPOSITORY = "Kokomi-maomeng/NetConfigLint"
 _ASSET_CACHE: dict[str, tuple[Path, int, int]] = {}
 
 
@@ -128,6 +129,7 @@ def download_verified(asset: dict[str, Any], target: Path) -> None:
     url = asset.get("url") or asset.get("browser_download_url")
     allowed_sources = (
         f"https://github.com/{REPO}/releases/download/",
+        f"https://github.com/{HISTORICAL_RELEASE_REPOSITORY}/releases/download/",
         "https://files.pythonhosted.org/packages/",
         "https://github.com/actions/python-versions/releases/download/",
     )

@@ -24,9 +24,11 @@ The editor and toolbar share the same font. Input hints hide during IME composit
 and command highlighting recognizes catalogued command words. See the
 [v3.2 interface record](docs/v3.2-interface.md) for the complete change list.
 
-The [v3.2.1 release](https://github.com/Kokomi-maomeng/NetConfigLint/releases/tag/v3.2.1)
+The [v3.2.1 release](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint/releases/tag/v3.2.1)
 fixes Windows startup from deeply nested directories by shortening the paths to Qt's
 QML plugins. It provides a Windows x64 portable ZIP and MSI, plus a Debian amd64 DEB.
+Get the [latest Windows and Debian downloads](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint/releases/latest).
+Get the [latest Windows and Debian downloads](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint/releases/latest).
 Extract the entire Windows ZIP and double-click `NetConfigLint.exe` inside the extracted folder.
 
 ## Desktop v3.1

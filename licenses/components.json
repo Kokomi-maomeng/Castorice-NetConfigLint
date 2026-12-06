@@ -280,7 +280,7 @@
   "NetConfigLint": {
     "version": "from installed distribution metadata",
     "license_expression": "Apache-2.0",
-    "source": "https://github.com/Kokomi-maomeng/NetConfigLint",
+    "source": "https://github.com/Kokomi-maomeng/Castorice-NetConfigLint",
     "licenses": [
       "LICENSE"
     ]
