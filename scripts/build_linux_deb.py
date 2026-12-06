@@ -8,6 +8,7 @@ import re
 import shutil
 import stat
 import subprocess
+import tomllib
 from pathlib import Path
 
 if __package__:
@@ -71,10 +72,11 @@ def installed_size_kib(stage: Path) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default="3.2.1")
-    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
+    version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", default=version)
+    args = parser.parse_args()
     distributions = [item for item in (root / "dist").glob("*.dist") if item.is_dir()]
     if len(distributions) != 1 or not (distributions[0] / "NetConfigLint").is_file():
         raise RuntimeError("Expected one compiled Linux distribution containing NetConfigLint")

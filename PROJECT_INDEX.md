@@ -1,5 +1,7 @@
 # NetConfigLint 项目总索引
 
+2026-12-06 起，源码和发布入口迁至 [Castorice-NetConfigLint](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint)。当前 Windows 和 Debian 安装包请见 [最新正式版](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint/releases/latest)。macOS arm64 安装包请见 [v3.0.0](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint/releases/tag/v3.0.0)。
+
 更新时间：2026-10-08。已发布 [v3.1.0](https://github.com/Kokomi-maomeng/Castorice-NetConfigLint/releases/tag/v3.1.0)，邮箱元数据清理后的对应源码提交为 `4444f6876983d605a6faca346439542b9e9e019b`，按 Debian 使用体验报告修复 L01–L14；验收记录见 [v3.1 修复记录](docs/v3.1-ux-repairs.md)。本次正式资产为 Windows x64 便携 ZIP/MSI 和 Linux amd64 DEB，macOS 保留代码兼容性检查。上一稳定版 `v3.0.0` 的对应源码基线为 `492a702c8cbf5de0f2e902a5a91ecf14df5e2b78`，其 macOS arm64 PKG 在没有新合格 PKG 时继续保留。原发布资产保持原字节，构建编号与重写后编号的关系见 [隐私与发布规则](docs/privacy-policy.md)。
 
 先读本文。空间维护规则见 [本地文件整理、查找与恢复](docs/local-storage-maintenance.md) 与 [项目工作规则](AGENTS.md)。本次完整扫描、删除清单、恢复验证和占用结果在本机 [2026-10-06 清理报告](archive/maintenance/2026-10-06/REPORT.zh-CN.md)。本地私有目录已被 Git 忽略。

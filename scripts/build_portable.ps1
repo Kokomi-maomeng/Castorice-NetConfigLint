@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = '3.2.1',
+    [string]$Version = '',
     [string]$CertificateThumbprint = '',
     [string]$PfxPath = '',
     [ValidatePattern('^[a-z0-9-]*$')][string]$CandidateSuffix = '',
@@ -9,6 +9,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
+if (-not $Version) {
+    $Version = & (Join-Path $PSScriptRoot 'get_project_version.ps1')
+}
 $releaseRoot = Join-Path $projectRoot 'release'
 $packageName = "NetConfigLint-$Version-windows-x64-portable"
 $archiveName = $packageName

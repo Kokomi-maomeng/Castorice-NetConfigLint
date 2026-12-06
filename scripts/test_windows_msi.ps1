@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Version = '3.2.1')
+param([string]$Version = '')
 
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) {
@@ -7,6 +7,9 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) {
 }
 
 $projectRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
+if (-not $Version) {
+    $Version = & (Join-Path $PSScriptRoot 'get_project_version.ps1')
+}
 $msi = Join-Path $projectRoot "release\NetConfigLint-$Version-windows-x64-unsigned.msi"
 if (-not (Test-Path -LiteralPath $msi)) { throw "MSI not found: $msi" }
 $uninstallRegistry = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'

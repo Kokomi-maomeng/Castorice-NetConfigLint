@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 from threading import Event
-from time import perf_counter
+from time import perf_counter, sleep
 
 import pytest
-from PySide6.QtCore import QMetaObject, QObject, QSettings, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QMetaObject, QObject, QSettings, Qt, QUrl
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
@@ -190,7 +190,9 @@ def test_new_users_store_summary_history_without_source(tmp_path: Path, qapp: ob
 def _wait_idle(controller: AnalysisController) -> None:
     deadline = perf_counter() + 10
     while controller.busy and perf_counter() < deadline:
-        QTest.qWait(20)
+        QCoreApplication.processEvents()
+        # Yield the GIL so that the Python worker can finish and queue its signal.
+        sleep(0.02)
     assert not controller.busy
 
 
