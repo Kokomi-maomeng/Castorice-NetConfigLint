@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QPointF, Qt
@@ -28,6 +29,12 @@ def _click(window: QQuickWindow, name: str) -> None:
     item = _find(window, name)
     point = item.mapToScene(QPointF(item.width() / 2, item.height() / 2)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=point)
+
+
+def _wait_for(predicate: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + 2.0
+    while not predicate() and time.monotonic() < deadline:
+        QTest.qWait(20)
 
 
 def test_bundled_fonts_resolve_regular_and_semibold(qapp: object) -> None:
@@ -97,22 +104,19 @@ def test_window_open_maximize_restore_and_close_transitions(tmp_path: Path, qapp
     QTest.qWait(35)
     # macOS offscreen may not render the first animation frame within 35 ms.
     assert 0 <= shell.property("opacity") < 1
-    QTest.qWait(300)
+    _wait_for(lambda: shell.property("opacity") == 1)
     assert shell.property("opacity") == 1
 
     _click(window, "maximizeWindowButton")
     assert window.property("targetMaximized")
-    QTest.qWait(300)
+    _wait_for(lambda: window.visibility() == QQuickWindow.Visibility.Maximized)
     assert window.visibility() == QQuickWindow.Visibility.Maximized
-    for _ in range(40):
-        if shell.property("opacity") == 1:
-            break
-        QTest.qWait(25)
+    _wait_for(lambda: shell.property("opacity") == 1)
     assert shell.property("opacity") == 1
 
     _click(window, "maximizeWindowButton")
     assert not window.property("targetMaximized")
-    QTest.qWait(300)
+    _wait_for(lambda: window.visibility() == QQuickWindow.Visibility.Windowed)
     assert window.visibility() == QQuickWindow.Visibility.Windowed
     _click(window, "closeWindowButton")
     QTest.qWait(70)
@@ -207,11 +211,12 @@ def test_compact_cards_and_navigation_interactions(tmp_path: Path, qapp: object)
     assert all(item.x() >= 0 and item.x() + item.width() <= filters.width() + 1 for item in badges)
 
     _click(window, "sidebarToggle")
-    QTest.qWait(320)
-    assert abs(_find(window, "navigationRail").width() - 260) < 0.1
+    rail = _find(window, "navigationRail")
+    _wait_for(lambda: abs(rail.width() - 260) < 0.1)
+    assert abs(rail.width() - 260) < 0.1
     _click(window, "sidebarToggle")
-    QTest.qWait(320)
-    assert _find(window, "navigationRail").width() < 0.1
+    _wait_for(lambda: rail.width() < 0.1)
+    assert rail.width() < 0.1
     _click(window, "brandAboutButton")
     assert window.property("currentPage") == 1
     _click(window, "brandAboutButton")
