@@ -11,6 +11,10 @@ on:
         type: choice
         default: all
         options: [all, linux-desktop, windows-desktop, macos-desktop]
+      linux_runtime_qa:
+        description: Also upload the extracted Linux runtime for manual QA
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -49,14 +53,44 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: ${{ matrix.python }}
-          cache: pip
+      # Pilot the dependency cache on the Linux quality matrix. Only main saves a cache.
+      - name: Hash project dependencies
+        id: dependency-key
+        if: runner.os == 'Linux'
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib
+          import json
+          import tomllib
+
+          with open("pyproject.toml", "rb") as source:
+              config = tomllib.load(source)
+          project = config["project"]
+          dependencies = [config["build-system"]["requires"], project["dependencies"], project["optional-dependencies"]["dev"]]
+          print("sha=" + hashlib.sha256(json.dumps(dependencies).encode("utf-8")).hexdigest())
+          PY
+      - name: Restore quality dependencies
+        if: runner.os == 'Linux'
+        id: quality-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/netconfiglint-pip
+          key: pip-v1-quality-${{ matrix.os }}-${{ runner.arch }}-${{ matrix.python }}-qt-${{ matrix.qt }}-${{ hashFiles('constraints/quality.txt') }}-${{ steps.dependency-key.outputs.sha }}
       - name: Install Linux runtime
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - name: Install constrained tools and selected GUI boundary
+        env:
+          PIP_CACHE_DIR: ${{ runner.temp }}/netconfiglint-pip
         run: python -m pip install -c constraints/quality.txt -e ".[dev]" PySide6==${{ matrix.qt }}
+      - name: Save quality dependencies on main
+        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.quality-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/netconfiglint-pip
+          key: ${{ steps.quality-cache.outputs.cache-primary-key }}
       - run: python -m pip check
       - run: ruff format --check netconfiglint tests benchmarks scripts experiments
       - run: ruff check netconfiglint tests benchmarks scripts experiments
@@ -78,10 +112,12 @@ jobs:
         run: python -m pytest tests/performance
       - run: python -m netconfiglint.gui.app.main --smoke-test build/offscreen-smoke
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        if: always()
+        if: failure()
         with:
           name: offscreen-${{ matrix.os }}-${{ matrix.python }}-${{ matrix.qt }}
           path: build/offscreen-smoke
+          if-no-files-found: ignore
+          retention-days: 7
 
   desktop-build:
     name: Actual build and desktop smoke / ${{ matrix.os }}
@@ -103,7 +139,6 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: "3.13.15"
-          cache: pip
       - name: Install Linux desktop/build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -225,11 +260,30 @@ jobs:
           python scripts/audit_installer_payload.py $payload --root . --platform $platform --installer $installers[0].FullName --upstream-wheel $wheel @provenanceArguments --output build/installer-payload-privacy.json
           if ($LASTEXITCODE -ne 0) { throw 'Native installer payload privacy gate failed' }
       - name: Prepare internal Linux runtime for native desktop qualification
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.linux_runtime_qa && steps.payload_privacy.outcome == 'success'
         run: |
           python -c 'import pathlib,tarfile; p=pathlib.Path("build/deb/root/opt/netconfiglint"); assert (p/"SBOM.json").is_file(); t=tarfile.open("build/linux-runtime-qa.tar.gz","w:gz"); t.add(p,arcname="runtime"); t.close()'
+      - name: Upload requested Linux runtime QA bundle
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.linux_runtime_qa && steps.payload_privacy.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: linux-runtime-qa
+          path: build/linux-runtime-qa.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload PR desktop failure diagnostics
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-diagnostics-${{ matrix.os }}
+          path: |
+            build/desktop-native/smoke-result.json
+            build/desktop-software/smoke-result.json
+            build/portable-path/acceptance.json
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        if: success() && steps.payload_privacy.outcome == 'success'
+        if: success() && github.event_name != 'pull_request' && steps.payload_privacy.outcome == 'success'
         with:
           name: compiled-desktop-${{ matrix.os }}
           path: |
@@ -243,12 +297,11 @@ jobs:
             release/*.msi
             release/*.deb
             release/*.pkg
-            build/linux-runtime-qa.tar.gz
             build/portable-privacy.json
             build/source-privacy.json
             build/installer-payload-privacy.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && inputs.scope != 'all' && 7 || 14 }}
 
   security:
     if: github.event_name != 'workflow_dispatch' || inputs.scope == 'all'
@@ -261,7 +314,6 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: "3.13.15"
-          cache: pip
       - name: Install security scanners
         run: python -m pip install bandit==1.9.4 pip-audit==2.10.1
       - name: Public source and complete history privacy gate
